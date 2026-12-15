@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "note": "配色：分类色板 Okabe & Ito (2008) 色盲友好 8 色；发散色板用于相关热图固定 [-1,1]。灰度与色觉障碍可读性由 scripts/audit_outputs.py 按 CIE L* 与 Machado CVD 模拟复核。",
+  "palettes": {
+    "okabe_ito": {
+      "name": "Okabe-Ito",
+      "colors": ["#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7"],
+      "max_series_before_layout_review": 6,
+      "source": "Okabe, M. & Ito, K. (2008). Color Universal Design (CUD). 前 6 色用于常规分组；黑色仅用于 1 组或辅助元素。"
+    },
+    "diverging": {
+      "name": "correlation-diverging",
+      "colors": ["#4575B4", "#FFFFFF", "#D73027"],
+      "midpoint": 0,
+      "limits": [-1, 1],
+      "colorbar": true,
+      "note": "相关热图专用；格内数字为冗余通道，灰度打印时以数字为准"
+    }
+  },
+  "audit": {
+    "grayscale": {"metric": "CIE L* 两两差", "threshold": 10, "heuristic": true},
+    "cvd": {"method": "Machado et al. 2009 矩阵（protanopia/deuteranopia/tritanopia）", "metric": "模拟后两两 ΔE (CIEDE2000 近似)"},
+    "redundancy_required": "低于灰度阈值或色觉模拟不可辨的色对必须有形状/线型/数字等冗余通道"
+  }
+}

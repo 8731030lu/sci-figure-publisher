@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "note": "视觉编码规则：通道优先级、冗余编码、对数轴条件、基线规则与可读性防御。执行层逐条引用并写回 figure_N_spec.json。",
+  "channel_priority": "位置 > 长度 > 方向 > 颜色/形状；面积与角度仅用于无误差表达的构成场景，且须在 spec 中声明局限",
+  "redundant_channels": {
+    "scatter_group": ["color", "marker_shape"],
+    "line_series": ["color", "linestyle", "marker"],
+    "bar_group": ["position", "label"],
+    "heatmap_cell": ["color", "annotated_number"]
+  },
+  "axis_rules": {
+    "bar_baseline_zero": "柱/条一律从 0 起；确需截断时必须截断标记并在图注声明，且仅允许在任务明确要求时使用",
+    "tick_coverage": "刻度上限必须覆盖数据、误差线与显著性括线的最高点；覆盖检查写入 QA",
+    "log_axis": "仅当原始数据全为正且跨 >=2 个数量级才启用；10^pretty 刻度；图注声明等比值语义；均值柱在 log 轴改为均值标记（柱长在对数轴无意义）；误差线下限为负时裁剪到轴下限并留痕记录",
+    "dual_axis": "默认拒绝；仅在任务明确要求且量纲差异 >2 个数量级时允许，双轴必须显著区分并在图注解释映射",
+    "datetime_ticks": "刻度按画布宽度封顶抽稀（约 6 个主刻度），MM-DD / YYYY 两行标签"
+  },
+  "readability_defenses": {
+    "base_font": "基础字号 = clamp(venue.min_font_pt, 0.09 * min(width_mm, 1.55 * height_mm), 10)，缩放到单栏宽度后仍可读",
+    "scatter_density": "点半径按 sqrt(可用绘图面积(pt^2) / 点数) 收缩，下限 0.9pt；大 n 时透明度 0.6",
+    "category_overflow": ">=8 类：横向布局或标签旋转 45/90 度；画布按类别数增高（封顶 venue.max_height_mm）；行距不足时标签字号收缩（下限 6pt）；绝不截断为 Top-N",
+    "heatmap_label_policy": "格内数值字号按格宽定径（上限 9pt）；格 <5.5mm 或变量 >12 时省略格内数值（颜色 + colorbar 仍保留）",
+    "title_wrap": "标题按画布宽度换行，不超过两行"
+  },
+  "significance_marks": "仅渲染任务/case 提供的结果（透传并注明方法与校正口径），或图请求显式 significance=true 时渲染本流水线实际执行的检验（ANOVA/Tukey HSD、Kruskal-Wallis/Dunn-Bonferroni），星号图例写入图注；绝不凭空画星号",
+  "error_bar_semantics": "误差线口径逐图声明：SD（离散）、SE（均值精度）、CI95（推断）；n=1 时 SD/SE/CI 均为 null，不写 0",
+  "palette": {
+    "categorical": "Okabe-Ito 8 色（色盲友好），第 6 色之后仅用于 >6 组的场景并记录布局复核",
+    "diverging": "蓝-白-红发散色阶固定 [-1,1]（相关热图），格内数字作为冗余通道；灰度打印时以数字为准",
+    "grayscale_check": "CIE L* 两两差 >=10 启发式；低于阈值时报告并依赖冗余通道",
+    "cvd_check": "Machado et al. 2009 矩阵做 protanopia/deuteranopia/tritanopia 模拟，检查两两 ΔE 可辨性"
+  }
+}

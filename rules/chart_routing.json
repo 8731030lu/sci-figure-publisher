@@ -1,0 +1,86 @@
+{
+  "version": "1.0.0",
+  "note": "图型路由规则：purpose × 变量形状 → 可执行图型；每条路由都带拒绝理由。执行层 (scripts/pipeline.py) 与之一一对应。比较类图表不因样本量小而退回裸均值柱。",
+  "table": [
+    {
+      "purpose": "comparison",
+      "x_shape": "categorical",
+      "y_shape": "continuous",
+      "recommend": "comparison_auto",
+      "execution": {
+        "n_per_group_min < 3": "points_only（原始点 + 每组合并标记，不画任何汇总形状）",
+        "3 <= n_per_group_min < 10": "points_and_summary（原始点 + 均值/中位数标记，误差线口径按请求：sd/se/ci95，未请求则只画点）",
+        "n_per_group_min >= 10": "violin_with_box_and_points（小提琴 + 内嵌箱线 + 抖动原始点；n>=10 才启用小提琴）",
+        "explicit_error_bar": "bar_with_error_points（均值柱 + 声明的误差线 + 原始点；柱必须从 0 起）"
+      },
+      "reject": [
+        {"chart": "pie", "reason": "无序分类的比较不做角度/面积编码，且饼图无法表达离散与误差"},
+        {"chart": "mean_only_bar", "reason": "裸均值柱掩盖样本量、偏态、双峰与离群点"},
+        {"chart": "line", "reason": "无序分类之间不存在可连线的次序"},
+        {"chart": "3d", "reason": "透视失真破坏数值读取，出版规范普遍禁止"}
+      ]
+    },
+    {
+      "purpose": "correlation",
+      "x_shape": "continuous",
+      "y_shape": "continuous",
+      "recommend": "scatter_with_fit",
+      "execution": "散点 + 总体 OLS 与 95% 置信带；fit_group=true 时按组分别拟合；颜色 + 形状双通道编码分组；报告 Pearson r、Spearman rho、p、n",
+      "reject": [
+        {"chart": "line", "reason": "非有序观测之间不连线；拟合线必须声明总体或分组口径"},
+        {"chart": "heatmap_of_two_vars", "reason": "两变量关联用散点而非相关系数热图；热图用于多变量相关结构"}
+      ]
+    },
+    {
+      "purpose": "correlation_heatmap",
+      "x_shape": "many_continuous",
+      "y_shape": "many_continuous",
+      "recommend": "heatmap_pearson",
+      "execution": "pairwise-complete Pearson；发散色阶固定 [-1,1] 带 colorbar 与范围标注；格内标注 r；p>=0.05 的格标注但不加色（记录）；常量列/有效对不足 → 对应格为 null 不写 0",
+      "reject": [
+        {"chart": "pair_scatter_matrix_without_faceting", "reason": "变量多时散点矩阵不可读；如需逐对散点按相关性排序单独出图"}
+      ]
+    },
+    {
+      "purpose": "trend",
+      "x_shape": "ordered|datetime",
+      "y_shape": "continuous",
+      "recommend": "line_with_points",
+      "execution": "按真实次序排序后连线 + 标记；重复 x 时画均值 ± SD 趋势并保留原始点；时间轴刻度按画布宽度抽稀，MM-DD / YYYY 两行标签",
+      "reject": [
+        {"chart": "bar_per_timepoint", "reason": "时间序列画并列柱丢失次序视觉线索"},
+        {"chart": "smooth_spline_without_data", "reason": "平滑曲线若无原始点与拟合方法说明会改变读数"}
+      ]
+    },
+    {
+      "purpose": "distribution",
+      "x_shape": "continuous",
+      "recommend": "histogram_with_density",
+      "execution": "Sturges 分箱直方图 + KDE；group 提供时按组分面或叠加（按组数决定）；y 轴为密度时标注",
+      "reject": [
+        {"chart": "pie", "reason": "连续分布不做角度编码"}
+      ]
+    },
+    {
+      "purpose": "composition",
+      "x_shape": "categorical",
+      "y_shape": "part_of_whole",
+      "recommend": "stacked_bar",
+      "execution": "柱/条按整体/组分字段堆叠，柱顶按累计总量标刻度；无组分字段时退化为排序横条；饼图仅在任务明确要求且 <=3 组分时允许，并记录角度编码局限",
+      "reject": [
+        {"chart": "pie_default", "reason": "角度/面积对比例的可读性低于位置/长度编码，多组分时必然失效"},
+        {"chart": "stacked_bar_many_components", "reason": "组分 >8 时堆叠段不可辨，改用分面或组分排序横条"}
+      ]
+    },
+    {
+      "purpose": "category_count",
+      "x_shape": "categorical",
+      "recommend": "sorted_horizontal_bar",
+      "execution": "按频数排序的横向条 + 频数标注；类别多时自动增高画布，不截断",
+      "reject": [
+        {"chart": "pie", "reason": "计数比较用长度编码优于角度编码"}
+      ]
+    }
+  ],
+  "default_route_note": "purpose/chart_hint 无法路由或数据形状与请求矛盾时：记录选择理由与拒绝理由，按数据实际形状选最接近的可用图型，并把冲突写入 figure spec 的 notes，绝不静默改用。"
+}

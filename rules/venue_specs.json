@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "note": "发表规格：版式由 case/figure 请求覆盖；所有图默认同时导出 PDF / PNG / SVG 三种格式，PNG 默认 600 dpi、最低 300 dpi。",
+  "venues": {
+    "default_single_column": {
+      "name": "通用单栏",
+      "width_mm": 89,
+      "height_mm": 62,
+      "max_height_mm": 240,
+      "min_font_pt": 6,
+      "min_line_width_pt": 0.5,
+      "raster_dpi": 600
+    },
+    "double_column": {
+      "name": "通用双栏",
+      "width_mm": 183,
+      "height_mm": 110,
+      "max_height_mm": 240,
+      "min_font_pt": 6,
+      "min_line_width_pt": 0.5,
+      "raster_dpi": 600
+    }
+  },
+  "export": {
+    "formats": ["pdf", "png", "svg"],
+    "png_default_dpi": 600,
+    "png_min_dpi": 300,
+    "pdf_font_embedding": "Type 42 subset（pdf.fonttype=42, ps.fonttype=42），导出后检查 FontFile2/FontFile3 嵌入证据",
+    "svg_text": "可编辑文本，不转路径；检查轴标签文本存在",
+    "font_default": "DejaVu Sans",
+    "cjk_policy": "仅为输入实际包含的中文/日文标签选择真实 CJK 字体（按可用字体表查找并记录实际字体）；无可用 CJK 字体时保留文本并记录 font_gap，绝不静默替换文字或接受方块字形当成功",
+    "size_tolerance_mm": 0.2
+  },
+  "qa": {
+    "clip_margin_in": 0.02,
+    "tight_margin_in": 0.1,
+    "policy": "空白图或内容贴边/裁切（距画布 <0.02in）判失败；留白 <0.1in 记 tight 标志，不判失败"
+  }
+}
