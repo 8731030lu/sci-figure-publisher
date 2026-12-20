@@ -1,0 +1,108 @@
+{
+ "scope": "local proxy (not platform whiteboard)",
+ "input": "examples/min_example/input",
+ "naive": {
+  "files": 2,
+  "exts": {
+   "png": 2
+  },
+  "png_dpi": [
+   100,
+   100
+  ]
+ },
+ "skill": {
+  "files": 22,
+  "exts": {
+   "json": 12,
+   "csv": 2,
+   "pdf": 2,
+   "png": 2,
+   "svg": 2,
+   "tsv": 2
+  },
+  "png_dpi": [
+   600,
+   600
+  ],
+  "captions": 2,
+  "panels": 2,
+  "analyses": 2,
+  "lineages": 2,
+  "qa": {
+   "verify": "figure_checks.json",
+   "audit": "audit.json",
+   "verify_all_pass": true,
+   "figures_checked": 2,
+   "checks_total": 28,
+   "checks_failed": 0,
+   "audit_all_pass": true
+  },
+  "reproducibility": {
+   "matched": 22,
+   "mismatched": 0
+  }
+ },
+ "rows": [
+  {
+   "item": "每个请求都产出图件",
+   "naive": "2/2",
+   "skill": "2/2"
+  },
+  {
+   "item": "PNG ≥ 300 dpi",
+   "naive": "—",
+   "skill": "✔"
+  },
+  {
+   "item": "矢量/可编辑导出 (PDF/SVG)",
+   "naive": "0",
+   "skill": "4"
+  },
+  {
+   "item": "绘图数据表 (TSV/CSV)",
+   "naive": "0",
+   "skill": "4"
+  },
+  {
+   "item": "每图 spec/analysis/lineage JSON",
+   "naive": "0",
+   "skill": "6"
+  },
+  {
+   "item": "独立图注 (caption.standalone_text)",
+   "naive": "0",
+   "skill": "2"
+  },
+  {
+   "item": "统计量记录 (analysis.stats)",
+   "naive": "0",
+   "skill": "2"
+  },
+  {
+   "item": "行级血缘 (lineage)",
+   "naive": "0",
+   "skill": "2"
+  },
+  {
+   "item": "面板编号 (panel 渲染)",
+   "naive": "0",
+   "skill": "2"
+  },
+  {
+   "item": "独立数值复核 (figure_checks.json)",
+   "naive": "0",
+   "skill": "✔"
+  },
+  {
+   "item": "渲染/色板审计 (audit.json)",
+   "naive": "0",
+   "skill": "✔"
+  },
+  {
+   "item": "复现对照 (rerun 哈希)",
+   "naive": "0",
+   "skill": "22/22"
+  }
+ ]
+}

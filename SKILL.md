@@ -7,6 +7,22 @@ description: 把科研数据表做成可投稿图件。声明式清洗与行级�
 
 目标不是"画出一张图",而是让图上每个视觉元素都能回到源数据,并让别人用随附快照和脚本重跑出同一交付件。本 Skill 是一条命令完成从原始数据到投稿图件 + 证据链的确定性流水线(纯 Python,matplotlib 渲染,不依赖 R)。
 
+## 快速路径 (Quick path)
+
+```bash
+python3 -B /skills/weekly-skill/scripts/pipeline.py run \
+  --input /input --task /input/task.md --work /app/work --out /app/output
+```
+
+**一条命令**即完成清洗/统计/路由/绘图/三格式导出,并自动执行数值复核与渲染审计(`figure_checks.json`、`audit.json`)与 `result.json` 回填。随后只需两件事:
+
+1. 用图片工具查看每张 `/app/output/figure_N.png`,记录实际渲染问题(标签遮挡/乱码/科学语义),写入 notes;
+2. 打开 `/app/output/result.json`,逐键核对 `case.output_contract` 每个键都在且有真实内容。
+
+(可选,需额外时间)复现对照: `pipeline.py rerun --work /app/work2 --out1 /app/output --out2 /app/output_rerun`。
+交付物: `result.json` + 每图 `figure_N.{pdf,png,svg,tsv,csv}` + `figure_N_{spec,analysis,lineage}.json` + `figure_checks.json` + `audit.json` + `run_plan.json` + `data_quality.json` + `dependencies.json`。
+文档: `docs/OUTPUT_SCHEMA.md`(字段字典)、`docs/MAINTENANCE.md`(版本/依赖/字体)、`docs/RUBRIC.md`(评分项→证据位置)、`docs/LOCAL_COMPARISON.md`(本地代理对照)。
+
 ## 何时使用
 
 - 输入是科研数据表(内联 rows / CSV / TSV / JSON / SQLite)与出图任务(`/input/case.json`),需要真实图件、统计口径、图注与复现证据;
@@ -27,6 +43,7 @@ description: 把科研数据表做成可投稿图件。声明式清洗与行级�
    - `dataset`: 内联 `rows`+`columns`,或 `path`/`file`/`source` 指向 CSV/TSV/JSON/SQLite(多表 SQLite 需 `table` 指明)。
 2. 数据文件相对路径按 case 所在目录解析;失败时自动回退:case 目录、input/ 祖先目录、`/input`、`/app/work`、当前目录;全部失败时报出完整尝试路径,不猜测数据内容。
 3. 环境声明 `environment/resources.yaml` 若存在,读取并并入 dependencies.json 与 evidence_map。
+4. 字段形状容错(每次改写都记入 `run_plan.schema_normalization_notes`): purpose/error_bar/format/variables 的别名与大小写;`output_contract` 为 list、`venue` 为字符串、`data_dictionary` 为 list 或字符串值、`dataset`/`data_dictionary` 别名;请求列名与数据列仅空白/大小写差异时按真实列名重解析(`remap_request_columns`; 数据列名可合法带首尾空格, 不做 strip)。
 
 ## 执行(生产环境)
 
@@ -40,12 +57,12 @@ python3 -B /skills/weekly-skill/scripts/pipeline.py run \
   python3 -B /skills/weekly-skill/scripts/suggest_workorder.py --case /input/case.json --out /app/work/case.json
   ```
   建议器按任务文本关键词确定性路由,所有假设逐条写入 `workorder_assumptions`;Agent 必须复核这些假设(尤其 x/y 选列)后再跑 pipeline,不盲用。
-- 随后独立复核与审计:
+- `run` 同一次调用自动完成独立数值复核与渲染/色板审计, 写出 `/app/output/figure_checks.json` 与 `/app/output/audit.json`, 汇总写入 `result.json.evidence_map.qa`; **无需再手动调用**。如需独立复跑(可选):
   ```bash
   python3 -B /skills/weekly-skill/scripts/verify_figures.py --result /app/output/result.json --out /app/output/figure_checks.json
   python3 -B /skills/weekly-skill/scripts/audit_outputs.py --result /app/output/result.json --out /app/output/audit.json
   ```
-- 全链复现对照(第二次运行,比对除 generated_at 外全部文件哈希):
+- 全链复现对照(可选, 第二次全链运行, 比对除 generated_at 外全部文件哈希):
   ```bash
   python3 -B /skills/weekly-skill/scripts/pipeline.py rerun --work /app/work2 --out1 /app/output --out2 /app/output_rerun
   ```
@@ -83,6 +100,7 @@ python3 -m pip install --user pandas scipy
 
 ### 5. 标注与图注
 - 轴标签 = 字典 `label` + 括号 `unit`(无字典用原始列名);误差线口径逐图声明(SD/SE/CI95 含义);图注独立可读:标题、统计量、n、排除条数、检验方法与校正口径、生成工具与复核方式。
+- 请求带 `panel`(A/B/C…)时, 在画布左上角渲染加粗面板编号, 并写入 `figure_N_spec.json` 与 `result.json.figures[].panel`; 无 `panel` 不画。
 
 ### 6. 三格式导出(规则文件 `rules/venue_specs.json`)
 - 每图:`figure_N.pdf`(Type42 子集嵌入,导出后检查 FontFile2/3 证据)+`figure_N.png`(600dpi 默认,最低 300)+`figure_N.svg`(可编辑文本)+`figure_N.tsv/csv`(绘图数据)+`figure_N_spec.json`(请求/路由/拒绝理由)+`figure_N_analysis.json`(统计)+`figure_N_lineage.json`(行级血缘)。
@@ -126,19 +144,26 @@ python3 -m pip install --user pandas scipy
 ## 交付前自查
 
 1. `result.json` 的每个 `output_contract` 键都有真实内容;`case_id` 与原契约字段名一致。
-2. 每张已交付图:三格式存在、`verify_figures` 全 PASS、`audit` 无 blank/clipped、误差线口径与显著性方法与图注一致。
-3. `rerun` 哈希对照:除 generated_at 外全部一致。
+2. 每张已交付图:三格式存在、`result.json.evidence_map.qa.verify_all_pass=true`、`audit_all_pass=true`、误差线口径与显著性方法与图注一致。
+3. (若运行了 `rerun`)哈希对照:除 generated_at 外全部一致。
 4. Agent 已实际查看每张 PNG 的渲染效果并记录所见问题(记入 result.json 的 `status.notes` 或图 entry 的 `notes`)。
 5. 未完成项、缺口、不确定性全部写清,不静默掩盖。
 
 ## 最小调用示例
 
-见 `examples/min_example/`(合成数据,24 行,含一个组间比较图与一个相关图;仅用于回归测试,不是正式案例结果):
+见 `examples/min_example/`(合成数据,24 行,含一个组间比较图与一个相关图;仅用于回归测试,不是正式案例结果),示意输出见 `examples/min_example/expected_output/`(示例,路径已令牌化):
 
 ```bash
 python3 -B /skills/weekly-skill/scripts/pipeline.py run \
   --input examples/min_example/input --task examples/min_example/input/task.md \
   --work /tmp/sciviz-demo-work --out /tmp/sciviz-demo-out
-python3 -B /skills/weekly-skill/scripts/verify_figures.py \
-  --result /tmp/sciviz-demo-out/result.json --out /tmp/sciviz-demo-out/figure_checks.json
 ```
+
+## 文档
+
+| 文件 | 内容 |
+|---|---|
+| `docs/OUTPUT_SCHEMA.md` | 输出文件与字段字典(`result.json`/spec/analysis/lineage/QA) |
+| `docs/MAINTENANCE.md` | 版本与变更、依赖最低版本、字体清单、维护方式 |
+| `docs/RUBRIC.md` | 16 项评分表 → 证据位置索引 |
+| `docs/LOCAL_COMPARISON.md` | 本地代理对照(baseline_naive vs 本 Skill，12 项指标) |

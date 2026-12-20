@@ -44,10 +44,11 @@ def test_case(case_dir, tmp):
     args = ["-B", PIPELINE, "run", "--input", case_dir, "--task", task,
             "--work", work1, "--out", out1]
     run([sys.executable] + args)
-    run([sys.executable, "-B", VERIFY, "--result", os.path.join(out1, "result.json"),
-         "--out", os.path.join(out1, "figure_checks.json")])
-    run([sys.executable, "-B", AUDIT, "--result", os.path.join(out1, "result.json"),
-         "--out", os.path.join(out1, "audit.json")])
+    # v2: run 自动产出 figure_checks.json / audit.json(无需单独调用)
+    for auto in ("figure_checks.json", "audit.json"):
+        if not os.path.isfile(os.path.join(out1, auto)):
+            print("FAIL: run 未自动产出 %s" % auto)
+            raise SystemExit(1)
     # 第二次全链运行对照
     run([sys.executable, "-B", PIPELINE, "rerun", "--work", work2,
          "--out1", out1, "--out2", out2])
@@ -55,12 +56,18 @@ def test_case(case_dir, tmp):
     checks = json.load(open(os.path.join(out1, "figure_checks.json"), encoding="utf-8"))
     audit = json.load(open(os.path.join(out1, "audit.json"), encoding="utf-8"))
     result = json.load(open(os.path.join(out1, "result.json"), encoding="utf-8"))
+    qa = (result.get("evidence_map") or {}).get("qa") or {}
     # 契约键逐键存在
     case = json.load(open(os.path.join(case_dir, "case.json"), encoding="utf-8"))
     missing_contract = [k for k in (case.get("output_contract") or {}) if k not in result]
+    panels_req = sum(1 for r in (case.get("figure_requests") or []) if r.get("panel"))
+    panels_out = sum(1 for f in (result.get("figures") or {}).get("figures", []) if f.get("panel"))
     ok = (checks["all_pass"] and audit["summary"]["all_pass"] and not cmp["mismatched"]
           and result["status"]["overall"] == "complete" and not missing_contract
-          and result.get("case_id") == case.get("case_id"))
+          and result.get("case_id") == case.get("case_id")
+          and qa.get("verify_all_pass") is True and qa.get("audit_all_pass") is True
+          and qa.get("checks_failed") == 0
+          and (panels_req == 0 or panels_out == panels_req))
     print("case=%s figures=%d/%d verify=%s audit=%s rerun_matched=%d/%d contract_missing=%s => %s" % (
         os.path.basename(case_dir),
         result["figures"]["n_delivered"], result["figures"]["n_requested"],

@@ -1,0 +1,214 @@
+{
+ "figures": {
+  "F1": {
+   "pass": true,
+   "checks": {
+    "png_blank_and_margins": {
+     "blank": false,
+     "bbox_px": [
+      42,
+      46,
+      1935,
+      1370
+     ],
+     "margins": {
+      "left_in": 0.07,
+      "top_in": 0.0767,
+      "right_in": 0.2783,
+      "bottom_in": 0.1567
+     },
+     "min_margin_in": 0.07,
+     "clipped": false,
+     "tight": true,
+     "pass": true,
+     "policy": "fail=blank-or-clipped(<0.02in); tight(<0.1in) 只记标志不判失败"
+    }
+   }
+  },
+  "F2": {
+   "pass": true,
+   "checks": {
+    "png_blank_and_margins": {
+     "blank": false,
+     "bbox_px": [
+      50,
+      47,
+      1940,
+      1373
+     ],
+     "margins": {
+      "left_in": 0.0833,
+      "top_in": 0.0783,
+      "right_in": 0.27,
+      "bottom_in": 0.1517
+     },
+     "min_margin_in": 0.0783,
+     "clipped": false,
+     "tight": true,
+     "pass": true,
+     "policy": "fail=blank-or-clipped(<0.02in); tight(<0.1in) 只记标志不判失败"
+    }
+   }
+  }
+ },
+ "palette": {
+  "colors": [
+   {
+    "hex": "#0072B2",
+    "cie_lstar": 45.971
+   },
+   {
+    "hex": "#D55E00",
+    "cie_lstar": 54.192
+   },
+   {
+    "hex": "#009E73",
+    "cie_lstar": 57.741
+   },
+   {
+    "hex": "#CC79A7",
+    "cie_lstar": 61.05
+   },
+   {
+    "hex": "#E69F00",
+    "cie_lstar": 70.61
+   },
+   {
+    "hex": "#56B4E9",
+    "cie_lstar": 69.825
+   }
+  ],
+  "pairs": [
+   {
+    "a": 0,
+    "b": 1,
+    "delta_cielstar": 8.221,
+    "min_cvd_deltaE": 91.86,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 0,
+    "b": 2,
+    "delta_cielstar": 11.77,
+    "min_cvd_deltaE": 16.972,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 0,
+    "b": 3,
+    "delta_cielstar": 15.079,
+    "min_cvd_deltaE": 22.729,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 0,
+    "b": 4,
+    "delta_cielstar": 24.639,
+    "min_cvd_deltaE": 79.105,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 0,
+    "b": 5,
+    "delta_cielstar": 23.854,
+    "min_cvd_deltaE": 24.798,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 1,
+    "b": 2,
+    "delta_cielstar": 3.549,
+    "min_cvd_deltaE": 37.18,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 1,
+    "b": 3,
+    "delta_cielstar": 6.858,
+    "min_cvd_deltaE": 36.429,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 1,
+    "b": 4,
+    "delta_cielstar": 16.418,
+    "min_cvd_deltaE": 18.348,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 1,
+    "b": 5,
+    "delta_cielstar": 15.633,
+    "min_cvd_deltaE": 88.705,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 2,
+    "b": 3,
+    "delta_cielstar": 3.309,
+    "min_cvd_deltaE": 17.879,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 2,
+    "b": 4,
+    "delta_cielstar": 12.869,
+    "min_cvd_deltaE": 51.557,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 2,
+    "b": 5,
+    "delta_cielstar": 12.084,
+    "min_cvd_deltaE": 16.053,
+    "grayscale_below_threshold": false,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 3,
+    "b": 4,
+    "delta_cielstar": 9.56,
+    "min_cvd_deltaE": 17.179,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 3,
+    "b": 5,
+    "delta_cielstar": 8.775,
+    "min_cvd_deltaE": 20.661,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   },
+   {
+    "a": 4,
+    "b": 5,
+    "delta_cielstar": 0.785,
+    "min_cvd_deltaE": 86.851,
+    "grayscale_below_threshold": true,
+    "cvd_indistinguishable": false
+   }
+  ],
+  "summary": {
+   "min_pairwise_cielstar_delta": 0.785,
+   "grayscale_ok": false,
+   "pairs_below_grayscale": 7,
+   "pairs_cvd_indistinguishable": 0,
+   "heuristic": "CIE L* >=10 与模拟 ΔE >=4 为启发式阈值, 非出版强制标准; 不足时依赖形状/线型/数字冗余通道"
+  }
+ },
+ "summary": {
+  "all_pass": true
+ }
+}

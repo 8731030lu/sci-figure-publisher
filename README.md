@@ -2,39 +2,58 @@
 
 科研数据可视化发表级流水线 Skill —— 把科研数据表做成可投稿图件, 并让图上每个视觉元素都能回到源数据、让他人可重跑。
 
-本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品。
-入口: [SKILL.md](SKILL.md); 作品说明: [SUBMISSION.md](SUBMISSION.md)。
+本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品（v2.0.0）。
+入口: [SKILL.md](SKILL.md); 作品说明: [SUBMISSION.md](SUBMISSION.md); 文档: [docs/](docs/)。
 
 ## 一条命令完成全链
 
 ```bash
 python3 -B scripts/pipeline.py run \
   --input /input --task /input/task.md --work /app/work --out /app/output
-python3 -B scripts/verify_figures.py --result /app/output/result.json --out /app/output/figure_checks.json
-python3 -B scripts/audit_outputs.py --result /app/output/result.json --out /app/output/audit.json
 ```
 
 冻结输入 → 数据字典适配与声明式清洗(行级血缘) → 统计 → 图型路由(带拒绝理由)
-→ matplotlib 绘图 → PDF(字体嵌入)/600dpi PNG/可编辑 SVG 三格式导出 → 独立纯 Python 数值复核
-→ 渲染与色板审计 → result.json 动态回填 output_contract → 第二次全链运行哈希对照。
+→ matplotlib 绘图(含面板编号 panel) → PDF(字体嵌入)/600dpi PNG/可编辑 SVG 三格式导出
+→ **自动**独立纯 Python 数值复核(figure_checks.json) → **自动**渲染与色板审计(audit.json)
+→ result.json 动态回填 output_contract → 复现证据。
+
+## v2.0.0 变更要点
+
+- `run` 同一次调用自动执行 `verify_figures.py` 与 `audit_outputs.py`，并写 `result.json.evidence_map.qa`
+- 渲染 `panel` 面板编号（写入 `figure_N_spec.json` 与 `result.json.figures[].panel`）
+- `normalize_case` / `remap_request_columns`: 字段别名/大小写/类型形态容错；列名空白/大小写对齐（不改写带尾随空格的合法列名），改写记入 `run_plan.schema_normalization_notes`
+- 新增 `docs/`（OUTPUT_SCHEMA / MAINTENANCE / RUBRIC / LOCAL_COMPARISON）
+- 新增 `scripts/baseline_naive.py` + `scripts/compare_with_naive.py`（本地代理对照）与 `examples/min_example/expected_output/`
+- 新增 `scripts/test_schema_aliases.py`；`scripts/test_pipeline.py` 增加自动 QA 与 panel 断言
+- SKILL.md 开头加「快速路径 (Quick path)」
 
 ## 目录结构
 
 ```
-SKILL.md                     # Skill 执行手册(输入契约/行为契约/异常矩阵/自查)
+SKILL.md                     # Skill 执行手册(快速路径/输入契约/行为契约/异常矩阵/自查)
 SUBMISSION.md                # 好任务 / 好作品 / 好效果
+docs/
+  OUTPUT_SCHEMA.md           # 输出文件与字段字典
+  MAINTENANCE.md             # 版本/依赖最低版本/字体清单/维护方式
+  RUBRIC.md                  # 16 项评分表 → 证据位置索引
+  LOCAL_COMPARISON.md        # 本地代理对照(baseline_naive vs 本 Skill, 12 项指标)
 scripts/
   pipeline.py                # 主流水线(确定性, 纯 Python + matplotlib, 不依赖 R)
-  verify_figures.py          # 独立复核: 纯 Python 重算统计量与渲染值比对
-  audit_outputs.py           # PNG 边距/DPI、PDF 字体嵌入、SVG 文本、CIE L*/Machado CVD 色板审计
+  verify_figures.py          # 独立复核: 纯 Python 重算统计量与渲染值比对(不 import numpy)
+  audit_outputs.py           # PNG 边距/空白、色板 CIE L*/Machado CVD 审计
   suggest_workorder.py       # 缺 figure_requests 时的确定性建议器(假设逐条记录)
-  test_pipeline.py           # 回归测试(含两次全链运行哈希对照)
+  baseline_naive.py          # 本地对照用「最简默认写法」出图(100dpi PNG, 无图注/统计/QA)
+  compare_with_naive.py      # 本地代理对照: 跑两套并清点 12 项要素指标
+  test_pipeline.py           # 端到端回归(含两次全链运行哈希对照)
+  test_schema_aliases.py     # schema 别名/类型归一单测
 rules/
   chart_routing.json         # 图型路由与拒绝理由
   encoding_rules.json        # 视觉编码、基线、对数轴、可读性防御
   venue_specs.json           # 期刊栏宽/字号/DPI/字体嵌入规格
   palettes.json              # Okabe-Ito 色板与灰度/色觉审计参数
 examples/min_example/        # 合成最小示例(明确标注非正式案例)
+  input/                     #   case.json + task.md (24 行合成数据)
+  expected_output/           #   示意输出(示例, 路径已令牌化)
 ```
 
 ## 图型覆盖
@@ -45,12 +64,18 @@ examples/min_example/        # 合成最小示例(明确标注非正式案例)
 
 ## 自测证据(与平台正式案例无关)
 
-3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)与 2 个合成压力案例
-(中文列名、缺失、重复行、n=1 组、零方差列、10 类别、显著性透传)在本地全链运行:
-15 张图全部交付, 独立数值复核与渲染审计全 PASS, 第二次全链运行文件哈希全部一致(37/37、21/21)。
+3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)与 3 个合成压力案例
+(中文列名、缺失、重复行、n=1 组、零方差列、10 类别、显著性透传、最小示例)在本地全链运行:
+全部 `complete`，独立数值复核与渲染审计全 PASS，第二次全链运行文件哈希一致(iris 38/38、最小示例 22/22)。
+本地代理对照(`docs/LOCAL_COMPARISON.md`): 同一输入下 baseline_naive 2 文件 / 100dpi PNG / 0 图注,
+本 Skill 22 文件 / 600dpi / 2 图注 / 2 panel / 数值复核 ✔ / 审计 ✔ / 复现 22/22。
 
 ## 依赖与适用边界
 
-依赖: Python 3.8+, numpy, matplotlib(必需); pandas、scipy(推荐, 缺失时如实降级并记录)。
+依赖: Python ≥3.8, numpy ≥1.22, matplotlib ≥3.5 (必需); pandas ≥1.4, scipy ≥1.8 (推荐, 缺失时如实降级并记录)。
 适用: 科研数据的比较/相关/趋势/分布/构成/计数与相关热图任务, 期刊单栏/双栏规格导出。
 不适用: 实验设计、统计方法创新、图像后期美化、交互式仪表盘。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

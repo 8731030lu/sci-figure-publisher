@@ -1,4 +1,4 @@
-# SUBMISSION: sci-figure-publisher — 科研数据可视化发表级流水线 Skill
+# SUBMISSION: sci-figure-publisher — 科研数据可视化发表级流水线 Skill（v2.0.0）
 
 ## 好任务
 
@@ -15,24 +15,25 @@
 
 ## 好作品
 
-`sci-figure-publisher` 是一个可被 Agent 直接调用的 Skill(纯 Python + matplotlib, 不依赖 R): 一条命令完成"冻结输入 → 数据字典适配与声明式清洗(行级血缘) → 统计 → 图型路由 → 绘图 → PDF/PNG/SVG 三格式导出 → 独立数值复核 → 渲染审计 → result.json 动态回填 output_contract → 全链复现证据"。
+`sci-figure-publisher` 是一个可被 Agent 直接调用的 Skill(纯 Python + matplotlib, 不依赖 R): **一条命令**完成"冻结输入 → 数据字典适配与声明式清洗(行级血缘) → 统计 → 图型路由 → 绘图(含面板编号 panel) → PDF/PNG/SVG 三格式导出 → 自动独立数值复核(figure_checks.json) → 自动渲染/色板审计(audit.json) → result.json 动态回填 output_contract → 复现证据"。
 
 - **调用方式**: 读 `/input/case.json` 与 `/input/task.md` 后执行
   `python3 -B /skills/weekly-skill/scripts/pipeline.py run --input /input --task /input/task.md --work /app/work --out /app/output`;
   缺 `figure_requests` 时先跑 `suggest_workorder.py`(确定性建议器, 假设逐条记录供复核)。
-- **输入**: case.json 的 figure_requests(x/y/group/variables/purpose/chart_hint/error_bar/fit_group/significance/venue/formats)、data_dictionary(label/type/unit/sentinels)、dataset(内联 rows 或 CSV/TSV/JSON/SQLite 路径)。
-- **输出**: 每图 PDF(字体嵌入)+600dpi PNG+可编辑 SVG+绘图 TSV/CSV+spec/analysis/lineage; `result.json` 保留 case_id 并逐键回填 output_contract; `figure_checks.json`/`audit.json`/`reproducibility_compare.json` 三级 QA 证据。
+- **输入**: case.json 的 figure_requests(x/y/group/variables/purpose/chart_hint/error_bar/fit_group/significance/panel/venue/formats)、data_dictionary(label/type/unit/sentinels)、dataset(内联 rows 或 CSV/TSV/JSON/SQLite 路径); 字段别名/大小写/类型形态会被容错归一, 每次改写记入 `run_plan.schema_normalization_notes`。
+- **输出**: 每图 PDF(字体嵌入)+600dpi PNG+可编辑 SVG+绘图 TSV/CSV+spec/analysis/lineage; `result.json` 保留 case_id 并逐键回填 output_contract; 同一次 `run` 自动产出 `figure_checks.json`/`audit.json` 并把 `qa` 汇总写入 `result.json.evidence_map.qa`。
 - **适用条件**: 科研数据的比较/相关/相关热图/趋势/分布/构成/计数任务; 期刊单栏(89mm)/双栏(183mm)导出。不用于实验设计、统计方法创新、图像后期美化。
 - **关键方法**: 图型路由规则表(chart_routing.json, 含拒绝理由)、编码与可读性防御(encoding_rules.json: 基线从 0、刻度覆盖、对数轴条件、类别不截断、密度自适应点径)、发表规格(venue_specs.json)、Okabe-Ito 色板 + CIE L*/Machado 色觉模拟审计; 统计检验(Levene→ANOVA+Tukey / Kruskal+Dunn-Bonferroni, 仅渲染请求的显著性)。
 - **异常处理**: 缺失/哨兵逐行记录排除、重复默认保留报告、n=1 组 SD/SE/CI=null、零方差/常量相关拟合=null、类别过多不截断、未知导出格式记 format_gaps、CJK 无字体记 font_gap、单图失败不影响其余图——任何缺口都写进 status.unmet, 不静默、不伪造。
+- **文档**: `docs/OUTPUT_SCHEMA.md`(输出字段字典)、`docs/MAINTENANCE.md`(版本/依赖/字体/维护)、`docs/RUBRIC.md`(16 项评分表→证据位置)、`docs/LOCAL_COMPARISON.md`(本地代理对照)。
 
 ## 好效果
 
-本 Skill 在本地用 3 个 UCI 数据集(Concrete 1030 行、Iris 150 行、Wine 178 行, CSV 与 SQLite 两种装载)+ 1 个合成压力案例(中文列名、缺失、重复行、n=1 组、零方差列、10 类别)完成了端到端自测(自测案例与正式案例无关, 平台侧对照由组织方运行):
+本 Skill 在本地用 3 个 UCI 数据集(Concrete 1030 行、Iris 150 行、Wine 178 行, CSV 与 SQLite 两种装载)+ 3 个合成压力案例(中文列名、缺失、重复行、n=1 组、零方差列、10 类别、显著性透传、最小示例)完成了端到端自测(自测案例与正式案例无关, 平台侧对照由组织方运行):
 
-- 15 张图全部交付, `verify_figures.py`(纯 Python 独立重算 mean/SD/SE/Pearson/OLS, 不 import numpy)全 PASS;
-- `audit_outputs.py` 渲染审计全 PASS(PNG 600dpi/边距、PDF 页面尺寸与字体嵌入、SVG 文本、色板灰度与色觉模拟);
-- 第二次全链运行 37/37(iris)、21/21(示例)文件哈希一致(仅规范化 generated_at/时间戳/随机元素 ID/绝对路径);
+- 全部案例 `complete`, 图件全量交付; `verify_figures.py`(纯 Python 独立重算 mean/SD/SE/Pearson/OLS, 不 import numpy)全 PASS; `audit_outputs.py` 渲染审计全 PASS(PNG 600dpi/边距、色板灰度与色觉模拟);
+- 第二次全链运行 38/38(iris)、22/22(最小示例)文件哈希一致(仅规范化 generated_at/时间戳/随机元素 ID/绝对路径);
+- **本地代理对照**(`scripts/compare_with_naive.py` 在 `examples/min_example` 上自动生成, 见 `docs/LOCAL_COMPARISON.md`; 是本地可复跑代理, **不是平台白板**): 同一输入下, 最简默认 matplotlib 写法(每请求 1 张 100dpi PNG、原始列名、无图注/无统计/无 QA) vs 本 Skill: 文件数 2 vs 22; PNG ≥300dpi ✘ vs ✔; 矢量导出 0 vs 4; 绘图数据表 0 vs 4; spec/analysis/lineage JSON 0 vs 6; 独立图注 0 vs 2; 统计量记录 0 vs 2; 行级血缘 0 vs 2; 面板编号 0 vs 2; 独立数值复核 0 vs ✔(28 项检查 0 失败); 渲染/色板审计 0 vs ✔; 复现哈希对照 0 vs 22/22。
 - 相对基础 Agent 的七维度防御对照(图表选择/坐标轴/编码可读性/标注图注/导出规格/复现证据/异常降级)以确定性行为与证据位置写入 result.json 的 baseline_comparison, 不虚构基线数字。
 
-自测覆盖: 3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)与 1 个合成压力案例(中文列名、缺失、重复行、n=1 组、零方差列、10 类别); 自测案例为本地验证材料, 与平台正式案例无关, 不随 Skill 提交。
+自测覆盖: 3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)与 3 个合成案例; 自测案例为本地验证材料, 与平台正式案例无关, 不随 Skill 提交。

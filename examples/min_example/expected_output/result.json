@@ -1,0 +1,394 @@
+{
+ "_sample_note": "示意输出（示例，非正式案例结果）: 由 examples/min_example/input 在本地生成；绝对路径已替换为 <OUT>/<WORK>；仅说明接口与字段结构，数值来自合成示例数据。",
+ "case_id": "EXAMPLE-SCIVIZ-001-NOT-A-TEST-CASE",
+ "skill": {
+  "name": "sci-figure-publisher",
+  "version": "2.0.0"
+ },
+ "generated_at": "2026-12-20T14:06:27+08:00",
+ "figures": {
+  "n_requested": 2,
+  "n_delivered": 2,
+  "figures": [
+   {
+    "figure_id": "F1",
+    "status": "delivered",
+    "purpose": "comparison",
+    "request": {
+     "figure_id": "F1",
+     "purpose": "comparison",
+     "chart_hint": "bar",
+     "x": "site",
+     "y": "yield_mg_L",
+     "x_label": "站点",
+     "y_label": "产量",
+     "unit": "mg/L",
+     "error_bar": "sd",
+     "panel": "A",
+     "title": "三个站点的产量比较(mean ± SD)",
+     "venue": "default_single_column",
+     "height_mm": 62
+    },
+    "venue": {
+     "width_mm": 89,
+     "height_mm": 62,
+     "max_height_mm": 240,
+     "min_font_pt": 6,
+     "raster_dpi": 600
+    },
+    "files": {
+     "pdf": {
+      "path": "<OUT>\\figure_F1.pdf",
+      "bytes": 13732,
+      "sha256": "c88599111197a22aec83e01bdea164de0ff6be002344dc1734e1e6a1c72bc58b",
+      "dpi": null
+     },
+     "png": {
+      "path": "<OUT>\\figure_F1.png",
+      "bytes": 85737,
+      "sha256": "c75fe7a66f5dac4ea5c2991d0094f944311ce541c58efd83b86998029f23f352",
+      "dpi": 600
+     },
+     "svg": {
+      "path": "<OUT>\\figure_F1.svg",
+      "bytes": 14333,
+      "sha256": "e6bd8c71bf23b64ac7a1f6702b7bfd42231877f0f6013c554bd308d17c41d238",
+      "dpi": null
+     },
+     "tsv": "<OUT>\\figure_F1.tsv",
+     "csv": "<OUT>\\figure_F1.csv"
+    },
+    "layout_adjustment": null,
+    "format_gaps": [],
+    "notes": [],
+    "lineage": {
+     "n_rows_used": 23,
+     "n_rows_excluded": 0,
+     "excluded": [],
+     "duplicates_reported": 0,
+     "plotted_file": "figure_F1.tsv"
+    },
+    "chart_type": "comparison_auto",
+    "selection_rationale": "无序分类 x 连续 y 的组间比较",
+    "rejected_alternatives": [
+     "pie(角度编码不表达离散与误差)",
+     "mean_only_bar(掩盖样本量与分布)",
+     "line(无序类别不连线)"
+    ],
+    "route_notes": [],
+    "panel": "A",
+    "actual_chart_type": "bar_with_error_points",
+    "mapping": {
+     "x": "site",
+     "y": "yield_mg_L",
+     "groups": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    "analysis": {
+     "stats": {
+      "per_group": {
+       "A": {
+        "n": 8,
+        "mean": 43.6925,
+        "median": 44.995,
+        "sd": 4.452491276962659,
+        "se": 1.5741933875571232,
+        "ci95": 3.722375860914572
+       },
+       "B": {
+        "n": 7,
+        "mean": 48.378571428571426,
+        "median": 46.71,
+        "sd": 4.2464590290869735,
+        "se": 1.6050106490841325,
+        "ci95": 3.9273195784578583
+       },
+       "C": {
+        "n": 8,
+        "mean": 44.866249999999994,
+        "median": 46.17,
+        "sd": 4.282125431872088,
+        "se": 1.5139599653840634,
+        "ci95": 3.579946450087728
+       }
+      },
+      "error_bar": "sd"
+     },
+     "significance_notes": null,
+     "font_family": "Noto Sans SC",
+     "base_font_pt": 8.01
+    },
+    "caption": {
+     "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v2.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+    }
+   },
+   {
+    "figure_id": "F2",
+    "status": "delivered",
+    "purpose": "correlation",
+    "request": {
+     "figure_id": "F2",
+     "purpose": "correlation",
+     "chart_hint": "scatter",
+     "x": "temperature_c",
+     "y": "yield_mg_L",
+     "group": "site",
+     "x_label": "平均温度",
+     "x_unit": "°C",
+     "y_label": "产量",
+     "unit": "mg/L",
+     "panel": "B",
+     "title": "产量与平均温度的关系(按站点分色)",
+     "venue": "default_single_column",
+     "height_mm": 62
+    },
+    "venue": {
+     "width_mm": 89,
+     "height_mm": 62,
+     "max_height_mm": 240,
+     "min_font_pt": 6,
+     "raster_dpi": 600
+    },
+    "files": {
+     "pdf": {
+      "path": "<OUT>\\figure_F2.pdf",
+      "bytes": 16517,
+      "sha256": "759855e5d017a6233af368e9a650878600173a5f2e462f05ae3c72f3167020f9",
+      "dpi": null
+     },
+     "png": {
+      "path": "<OUT>\\figure_F2.png",
+      "bytes": 96188,
+      "sha256": "d49952d6c509a47544de66720b934e5d762253dc19526673c8f17e156445a05a",
+      "dpi": 600
+     },
+     "svg": {
+      "path": "<OUT>\\figure_F2.svg",
+      "bytes": 13685,
+      "sha256": "4f4a42a31da78d4c5f971fa11f395c150723e1e473d1e73ebce6685f3ac18cdf",
+      "dpi": null
+     },
+     "tsv": "<OUT>\\figure_F2.tsv",
+     "csv": "<OUT>\\figure_F2.csv"
+    },
+    "layout_adjustment": null,
+    "format_gaps": [],
+    "notes": [],
+    "lineage": {
+     "n_rows_used": 23,
+     "n_rows_excluded": 0,
+     "excluded": [],
+     "duplicates_reported": 0,
+     "plotted_file": "figure_F2.tsv"
+    },
+    "chart_type": "scatter_with_fit",
+    "selection_rationale": "连续-连续关联用散点+拟合; 拟合口径(总体/分组)写入图注",
+    "rejected_alternatives": [
+     "line(非有序观测不连线)",
+     "bar(连续 x 不分组距)"
+    ],
+    "route_notes": [],
+    "panel": "B",
+    "actual_chart_type": "scatter_with_fit",
+    "mapping": {
+     "x": "temperature_c",
+     "y": "yield_mg_L",
+     "group": "site"
+    },
+    "analysis": {
+     "stats": {
+      "pearson": {
+       "n": 23,
+       "r": 0.7782526150010424,
+       "p": 1.2285723626651384e-05
+      },
+      "spearman": {
+       "n": 23,
+       "rho": 0.7875494071146245,
+       "p": 8.19161748454509e-06
+      },
+      "grouped": true,
+      "fit_group": false
+     },
+     "significance_notes": null,
+     "font_family": "Noto Sans SC",
+     "base_font_pt": 8.01
+    },
+    "caption": {
+     "standalone_text": "图 F2. 产量与平均温度的关系(按站点分色)；Pearson r=0.778 (p=1.23e-05, n=23); Spearman rho=0.788；n=23；图由 sci-figure-publisher v2.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+    }
+   }
+  ]
+ },
+ "data_to_visual_map": {
+  "note": "数据列 -> 视觉通道映射, 每图逐项列明, 可回指 figure_N.csv",
+  "figures": [
+   {
+    "F1": {
+     "x": "site",
+     "y": "yield_mg_L",
+     "groups": [
+      "A",
+      "B",
+      "C"
+     ]
+    }
+   },
+   {
+    "F2": {
+     "x": "temperature_c",
+     "y": "yield_mg_L",
+     "group": "site"
+    }
+   }
+  ]
+ },
+ "evidence_map": {
+  "source": {
+   "case_path": "C:\\Users\\Lenovo\\Documents\\bohr\\002\\challenge-9562cc8d\\submission\\examples\\min_example\\input\\case.json",
+   "data_path": null,
+   "tried_paths": [],
+   "snapshot": "<WORK>\\source_data.tsv",
+   "snapshot_sha256": "4e096bcb82074fbb955e1fb4dfe6cdf87acbd9b9197be97f2f85202e8b223cac",
+   "n_rows_in": 24,
+   "n_rows_out": 24,
+   "columns": [
+    "plot_id",
+    "site",
+    "yield_mg_L",
+    "temperature_c"
+   ]
+  },
+  "run_plan": "run_plan.json",
+  "data_quality": "data_quality.json",
+  "dependencies": "dependencies.json",
+  "rules": {
+   "chart_routing.json": {
+    "sha256": "6ed222bc8415e39dc1321e9893908bf33ebaeb4dcf59180defa09cb79121df26"
+   },
+   "encoding_rules.json": {
+    "sha256": "5d51b4bc446bddbf569ca43e24c3cb1ba920a1c61bfc6e99e5dd6d550cbdabaa"
+   },
+   "venue_specs.json": {
+    "sha256": "fcb3b7f24ce039f7eee46e675ada33c10a8d057f60a0eea518be0fcae581dbf3"
+   },
+   "palettes.json": {
+    "sha256": "4bddbe8faf6ac42781a2aa1b1275471f1c0a7ba24f341625e489d9c7ddc96276"
+   }
+  },
+  "scripts": [
+   "scripts/pipeline.py",
+   "scripts/verify_figures.py",
+   "scripts/audit_outputs.py"
+  ],
+  "figure_checks": "figure_checks.json (run 同一次调用自动生成)",
+  "audit": "audit.json (run 同一次调用自动生成)",
+  "reproducibility_compare": "reproducibility_compare.json (执行 rerun 时生成)",
+  "reproduce_commands": [
+   "python3 -B C:\\Users\\Lenovo\\Documents\\bohr\\002\\challenge-9562cc8d\\submission\\scripts\\pipeline.py run --input C:\\Users\\Lenovo\\Documents\\bohr\\002\\challenge-9562cc8d\\submission\\examples\\min_example\\input\\case.json --task C:\\Users\\Lenovo\\Documents\\bohr\\002\\challenge-9562cc8d\\submission\\examples\\min_example\\input\\task.md --work <WORK> --out <OUT>"
+  ],
+  "layout_adjustments": [],
+  "gaps": [],
+  "qa": {
+   "verify": "figure_checks.json",
+   "audit": "audit.json",
+   "verify_all_pass": true,
+   "figures_checked": 2,
+   "checks_total": 28,
+   "checks_failed": 0,
+   "audit_all_pass": true
+  }
+ },
+ "状态说明": {
+  "overall": "complete",
+  "gaps": [],
+  "notes": [
+   "PDF/PNG/SVG 由同一 matplotlib 脚本生成; PNG 默认 600dpi, 最低 300dpi。",
+   "原始快照、清洗规则、排除行、绘图 TSV/CSV、统计、版本与运行日志随结果保存。",
+   "自动检查不替代科学语义审查; Agent 必须查看实际 PNG 渲染。"
+  ],
+  "uncertainty": [
+   {
+    "item": "视觉语义复核",
+    "reason": "数值/文件/色板检查不能证明图型与研究问题完全匹配, 需人工或视觉模型复核"
+   }
+  ]
+ },
+ "status": {
+  "overall": "complete",
+  "completed": [
+   "输入冻结与快照",
+   "数据字典适配与声明式清洗(行级血缘)",
+   "统计与图型路由",
+   "matplotlib 三格式导出",
+   "数值/文件/色板 QA(由 verify_figures.py / audit_outputs.py 独立复核)",
+   "output_contract 动态回填"
+  ],
+  "unmet": [],
+  "notes": []
+ },
+ "uncertainty": [
+  {
+   "item": "视觉语义复核",
+   "reason": "数值/文件/色板检查不能证明图型与研究问题完全匹配, 需人工或视觉模型复核"
+  }
+ ],
+ "baseline_comparison": {
+  "claim": "同一数据与任务要求下, 本 Skill 相对基础 Agent/通用绘图方案的确定性防御对照; 平台侧公平对照由组织方运行, 本表不虚构基线数字",
+  "dimensions": [
+   {
+    "aspect": "图表选择",
+    "base_agent_typical": "无序分类比较画饼图、时序画并列柱, 或只给文字建议不出图",
+    "this_skill": "purpose/数据形状路由到 7 类可执行图型, 拒绝理由逐条写入 spec; 交付真实图件与绘图代码",
+    "evidence": "figures[].selection_rationale / rejected_alternatives / files"
+   },
+   {
+    "aspect": "坐标轴与刻度",
+    "base_agent_typical": "柱状图截断基线、刻度不覆盖误差线",
+    "this_skill": "柱/条从 0 起; 刻度覆盖数据、误差线与显著性括线最高点(QA 检查)",
+    "evidence": "figures[].analysis + audit_outputs 轴覆盖检查"
+   },
+   {
+    "aspect": "编码与可读性",
+    "base_agent_typical": "类别过多硬塞、大样本散点糊成色块、配色灰度/色盲不可辨",
+    "this_skill": "类别不截断(旋转/增高画布); 点径按密度收缩; Okabe-Ito 色板 + 形状冗余 + CIE L*/Machado CVD 审计",
+    "evidence": "layout_adjustments + palette audit"
+   },
+   {
+    "aspect": "标注与图注",
+    "base_agent_typical": "误差线不写口径、显著性凭空画星号",
+    "this_skill": "误差线口径逐图声明; 显著性只透传或渲染实际执行的检验并注明方法; 图注含 n/排除/方法, 独立可读",
+    "evidence": "figures[].caption.standalone_text"
+   },
+   {
+    "aspect": "导出规格",
+    "base_agent_typical": "低分辨率截图、字体未嵌入、尺寸不合栏宽",
+    "this_skill": "PDF(FontFile 嵌入检查) + 600dpi PNG + 可编辑 SVG; venue 栏宽适配(误差 <0.2mm)",
+    "evidence": "audit_outputs 文件元数据检查"
+   },
+   {
+    "aspect": "复现与证据链",
+    "base_agent_typical": "清洗口径无记录, 重跑得另一张图",
+    "this_skill": "原始快照 + 声明式清洗 + 行级血缘; 两次全链运行逐文件 SHA-256 对照",
+    "evidence": "run_plan.json / figure_N_lineage.json / rerun 哈希"
+   },
+   {
+    "aspect": "异常与降级",
+    "base_agent_typical": "缺列/坏值/不支持格式时静默失败或伪造",
+    "this_skill": "缺列→诚实 error/partial; 未知格式→format_gaps; n=1/常量相关→null 非 0; 单图失败不影响其余图",
+    "evidence": "status.unmet / figures[].format_gaps"
+   }
+  ]
+ },
+ "run_log": [
+  {
+   "step": "load_case",
+   "rows": 24,
+   "requests": 2,
+   "delivered": 2
+  }
+ ]
+}

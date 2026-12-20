@@ -1,0 +1,159 @@
+{
+ "figures_checked": 2,
+ "all_pass": true,
+ "figures": [
+  {
+   "figure_id": "F1",
+   "pass": true,
+   "checks": [
+    {
+     "check": "recheck_group_n_A",
+     "pass": true,
+     "detail": "n=8"
+    },
+    {
+     "check": "recheck_mean_A",
+     "pass": true,
+     "detail": "mean 重算 43.6925 vs 43.6925"
+    },
+    {
+     "check": "recheck_sd_A",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "recheck_se_A",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "recheck_group_n_B",
+     "pass": true,
+     "detail": "n=7"
+    },
+    {
+     "check": "recheck_mean_B",
+     "pass": true,
+     "detail": "mean 重算 48.37857143 vs 48.37857143"
+    },
+    {
+     "check": "recheck_sd_B",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "recheck_se_B",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "recheck_group_n_C",
+     "pass": true,
+     "detail": "n=8"
+    },
+    {
+     "check": "recheck_mean_C",
+     "pass": true,
+     "detail": "mean 重算 44.86625 vs 44.86625"
+    },
+    {
+     "check": "recheck_sd_C",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "recheck_se_C",
+     "pass": true,
+     "detail": ""
+    },
+    {
+     "check": "file_pdf",
+     "pass": true,
+     "detail": "<OUT>\\figure_F1.pdf"
+    },
+    {
+     "check": "file_png",
+     "pass": true,
+     "detail": "<OUT>\\figure_F1.png"
+    },
+    {
+     "check": "file_svg",
+     "pass": true,
+     "detail": "<OUT>\\figure_F1.svg"
+    },
+    {
+     "check": "png_dpi_ge_300",
+     "pass": true,
+     "detail": "{'width_px': 2102, 'height_px': 1464, 'dpi': 600.0}"
+    },
+    {
+     "check": "pdf_font_embedded",
+     "pass": true,
+     "detail": "{'page_size_pt': [252.2834645669, 175.7480314961], 'font_embedded_evidence': True}"
+    },
+    {
+     "check": "pdf_page_size",
+     "pass": true,
+     "detail": "页面 [252.2834645669, 175.7480314961] vs 期望 252.3 x 175.7 pt"
+    },
+    {
+     "check": "svg_axis_labels",
+     "pass": true,
+     "detail": "{'text_elements': 13, 'missing_labels': []}"
+    }
+   ]
+  },
+  {
+   "figure_id": "F2",
+   "pass": true,
+   "checks": [
+    {
+     "check": "recheck_pearson",
+     "pass": true,
+     "detail": "r 重算 0.778252615 vs 0.778252615"
+    },
+    {
+     "check": "recheck_pearson_n",
+     "pass": true,
+     "detail": "n 重算 23 vs 23"
+    },
+    {
+     "check": "file_pdf",
+     "pass": true,
+     "detail": "<OUT>\\figure_F2.pdf"
+    },
+    {
+     "check": "file_png",
+     "pass": true,
+     "detail": "<OUT>\\figure_F2.png"
+    },
+    {
+     "check": "file_svg",
+     "pass": true,
+     "detail": "<OUT>\\figure_F2.svg"
+    },
+    {
+     "check": "png_dpi_ge_300",
+     "pass": true,
+     "detail": "{'width_px': 2102, 'height_px': 1464, 'dpi': 600.0}"
+    },
+    {
+     "check": "pdf_font_embedded",
+     "pass": true,
+     "detail": "{'page_size_pt': [252.2834645669, 175.7480314961], 'font_embedded_evidence': True}"
+    },
+    {
+     "check": "pdf_page_size",
+     "pass": true,
+     "detail": "页面 [252.2834645669, 175.7480314961] vs 期望 252.3 x 175.7 pt"
+    },
+    {
+     "check": "svg_axis_labels",
+     "pass": true,
+     "detail": "{'text_elements': 16, 'missing_labels': []}"
+    }
+   ]
+  }
+ ],
+ "note": "独立纯 Python 重算(不依赖 numpy/scipy)与 pipeline 数值比对; 文件级检查覆盖 DPI/页面尺寸/字体嵌入/SVG 文本"
+}

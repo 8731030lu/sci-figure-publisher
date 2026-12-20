@@ -14,6 +14,9 @@ sci-figure-publisher / pipeline.py
   python3 -B pipeline.py rerun   --work DIR --out DIR2   # 第二次全链运行, 用于哈希对照
   python3 -B pipeline.py selfcheck                        # 内部一致性自检
 
+v2.0.0: run 一次调用自动完成 数值复核 + 渲染/色板审计(figure_checks.json / audit.json);
+        渲染面板编号(panel); 宽容解析 case.json 的类型/别名形态(见 run_plan.schema_normalization_notes)。
+
 依赖: numpy, matplotlib (必需); pandas (推荐, 表格装载); scipy (推荐, p 值与事后检验)。
 缺 pandas 时以内置 csv/sqlite3 装载; 缺 scipy 时相关 p 值与事后检验记为 dependency_gap,
 统计量本身仍由 numpy 独立计算。任何缺失都在 dependencies.json 与 result.json 中如实记录。
@@ -40,6 +43,11 @@ try:
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
     from matplotlib.ticker import FuncFormatter, MaxNLocator
+    try:
+        import logging as _logging
+        _logging.getLogger("matplotlib.font_manager").setLevel(_logging.ERROR)
+    except Exception:
+        pass
     HAVE_MPL = True
 except Exception as _e:  # pragma: no cover
     HAVE_MPL = False
@@ -59,7 +67,7 @@ except Exception:
     HAVE_SCIPY = False
 
 SKILL_NAME = "sci-figure-publisher"
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "2.0.0"
 RNG = None  # 惰性初始化, 保证确定性
 
 DEPENDENCY_GAPS = []
@@ -121,6 +129,221 @@ def jload(path):
 
 def log(msg, stream=None):
     (stream or sys.stdout).write("[pipeline] %s\n" % msg)
+
+
+# ----------------------------------------------------------------------------
+# 输入 schema 归一化 (宽容解析: 别名/大小写/类型形态, 所有改动记入 notes)
+# ----------------------------------------------------------------------------
+
+_PURPOSE_ALIASES = {
+    "compare": "comparison", "comparison_bar": "comparison", "bar": "comparison",
+    "group_comparison": "comparison", "box": "comparison", "boxplot": "comparison",
+    "correlation_scatter": "correlation", "scatter": "correlation", "corr": "correlation",
+    "scatter_fit": "correlation",
+    "heatmap": "correlation_heatmap", "corr_heatmap": "correlation_heatmap",
+    "correlation_matrix": "correlation_heatmap", "corr_matrix": "correlation_heatmap",
+    "histogram": "distribution", "hist": "distribution", "distribution_hist": "distribution",
+    "density": "distribution",
+    "line": "trend", "time_series": "trend", "timeseries": "trend", "line_with_points": "trend",
+    "stacked_bar": "composition", "stacked": "composition", "composition_stacked": "composition",
+    "count": "category_count", "counts": "category_count", "category_counts": "category_count",
+}
+
+_ERR_ALIASES = {
+    "sd": "sd", "std": "sd", "stdev": "sd", "standard_deviation": "sd",
+    "se": "se", "sem": "se", "stderr": "se", "standard_error": "se",
+    "ci": "ci95", "ci95": "ci95", "ci_95": "ci95", "95ci": "ci95", "95%ci": "ci95",
+    "none": None, "no": None, "null": None, "": None,
+}
+
+
+def _str_list(v):
+    if isinstance(v, (list, tuple)):
+        return [str(x).strip() for x in v if str(x).strip()]
+    if isinstance(v, str):
+        return [s.strip() for s in re.split(r"[;,]", v) if s.strip()]
+    return []
+
+
+def _boolish(v):
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, (int, float)):
+        return bool(v)
+    if isinstance(v, str):
+        s = v.strip().lower()
+        if s in ("true", "yes", "y", "1"):
+            return True
+        if s in ("false", "no", "n", "0", ""):
+            return False
+    return v
+
+
+def _num(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        try:
+            f = float(v.strip())
+            return f
+        except ValueError:
+            return v
+    return v
+
+
+def normalize_case(case):
+    """宽容解析 case.json: 别名/大小写/类型形态归一。返回 (case, notes), 不静默修改。"""
+    notes = []
+    if not isinstance(case, dict):
+        return case, ["case.json 顶层不是对象: %s" % type(case).__name__]
+    case = dict(case)
+
+    # --- figure_requests: 别名 / dict 形态 ---
+    reqs = case.get("figure_requests")
+    if reqs is None:
+        for alt in ("figure_request", "requests", "charts", "figures"):
+            cand = case.get(alt)
+            if isinstance(cand, list) and cand and all(isinstance(x, dict) for x in cand):
+                reqs = cand
+                notes.append("figure_requests 缺失: 使用 case['%s'] (list[dict])" % alt)
+                break
+    if isinstance(reqs, dict):
+        fixed = []
+        for k, v in reqs.items():
+            if isinstance(v, dict):
+                d = dict(v)
+                d.setdefault("figure_id", k)
+                fixed.append(d)
+        if fixed:
+            reqs = fixed
+            notes.append("figure_requests 为 dict, 已按 figure_id 展开为 list")
+    if not isinstance(reqs, list):
+        if reqs is not None:
+            notes.append("figure_requests 类型不可识别(%s), 按空处理" % type(reqs).__name__)
+        reqs = []
+    norm_reqs = []
+    for i, req in enumerate(reqs):
+        if not isinstance(req, dict):
+            notes.append("figure_requests[%d] 非对象, 跳过" % i)
+            continue
+        r = dict(req)
+        p = r.get("purpose")
+        if isinstance(p, str):
+            pl = p.strip().lower().replace("-", "_").replace(" ", "_")
+            if pl in _PURPOSE_ALIASES and _PURPOSE_ALIASES[pl] != pl:
+                notes.append("figure_requests[%d].purpose=%r -> %r" % (i, p, _PURPOSE_ALIASES[pl]))
+                pl = _PURPOSE_ALIASES[pl]
+            r["purpose"] = pl
+        if "error_bar" in r and isinstance(r.get("error_bar"), str):
+            k = r["error_bar"].strip().lower().replace(" ", "").replace("-", "")
+            if k in _ERR_ALIASES and _ERR_ALIASES[k] != r["error_bar"]:
+                notes.append("figure_requests[%d].error_bar=%r -> %r" % (i, r["error_bar"], _ERR_ALIASES[k]))
+                r["error_bar"] = _ERR_ALIASES[k]
+            elif k in _ERR_ALIASES:
+                r["error_bar"] = _ERR_ALIASES[k]
+        if "significance" in r and isinstance(r.get("significance"), str):
+            b = _boolish(r["significance"])
+            if isinstance(b, bool):
+                r["significance"] = b
+        for fk in ("formats", "format"):
+            if fk in r and isinstance(r.get(fk), str):
+                r[fk] = [s.strip().lower() for s in re.split(r"[,;\s]+", r[fk]) if s.strip()]
+        if isinstance(r.get("variables"), str):
+            r["variables"] = _str_list(r["variables"])
+        for nk in ("width_mm", "height_mm", "max_height_mm", "dpi", "min_font_pt"):
+            if nk in r:
+                r[nk] = _num(r[nk])
+        for sk in ("panel", "title", "x_label", "y_label", "x_unit", "unit", "venue"):
+            if isinstance(r.get(sk), str):
+                r[sk] = r[sk].strip()
+        # 注意: x/y/group/variables 是列名标识符, 不做 strip —— 真实数据列名可能带首尾空格
+        # (如 UCI Concrete 的 'Concrete compressive strength(MPa, megapascals) '); 列名容错由
+        # remap_request_columns 在数据装载后按真实列名解析。
+        if r.get("panel") is not None:
+            r["panel"] = str(r["panel"]).strip()
+        if "fit_group" in r:
+            r["fit_group"] = _boolish(r["fit_group"])
+        norm_reqs.append(r)
+    case["figure_requests"] = norm_reqs
+
+    # --- output_contract: list -> dict ---
+    contract = case.get("output_contract")
+    if isinstance(contract, list):
+        case["output_contract"] = {str(x): "contract field" for x in contract if str(x).strip()}
+        notes.append("output_contract 为 list, 已转为 {字段名: 说明}")
+    elif contract is None:
+        case["output_contract"] = {}
+    elif not isinstance(contract, dict):
+        notes.append("output_contract 类型为 %s, 已忽略" % type(contract).__name__)
+        case["output_contract"] = {}
+
+    # --- dataset / data_dictionary / venue 别名 ---
+    if "dataset" not in case:
+        for alt in ("data", "dataset_spec"):
+            if isinstance(case.get(alt), dict):
+                case["dataset"] = case[alt]
+                notes.append("dataset 缺失: 使用 case['%s']" % alt)
+                break
+    if "data_dictionary" not in case:
+        for alt in ("dictionary", "column_dictionary", "columns_meta"):
+            if isinstance(case.get(alt), dict):
+                case["data_dictionary"] = case[alt]
+                notes.append("data_dictionary 缺失: 使用 case['%s']" % alt)
+                break
+    if isinstance(case.get("venue"), str):
+        case["venue"] = {"name": case["venue"]}
+    dd = case.get("data_dictionary")
+    if isinstance(dd, list):
+        nd = {}
+        for it in dd:
+            if isinstance(it, dict):
+                name = it.get("name") or it.get("column") or it.get("key")
+                if name:
+                    nd[str(name)] = {kk: vv for kk, vv in it.items() if kk not in ("name", "column", "key")}
+        if nd:
+            case["data_dictionary"] = nd
+            notes.append("data_dictionary 为 list, 已转为 {列名: 属性}")
+    elif isinstance(dd, dict):
+        for k, v in list(dd.items()):
+            if isinstance(v, str):
+                dd[k] = {"label": v}
+    return case, notes
+
+
+def remap_request_columns(figure_requests, cols):
+    """数据装载后: 请求里的列名若与真实列名仅空白/大小写差异, 解析到真实列名并记录 notes。"""
+    notes = []
+    colset = set(str(c) for c in cols)
+    lookup = {}
+    for c in cols:
+        lookup.setdefault(str(c).strip().lower(), c)
+
+    def resolve(v):
+        if not isinstance(v, str) or v in colset:
+            return v, None
+        hit = lookup.get(v.strip().lower())
+        if hit is not None and hit != v:
+            return hit, "列名 %r -> %r" % (v, hit)
+        return v, None
+
+    for i, req in enumerate(figure_requests or []):
+        if not isinstance(req, dict):
+            continue
+        for fk in ("x", "y", "group"):
+            if fk in req:
+                nv, note = resolve(req.get(fk))
+                if note:
+                    req[fk] = nv
+                    notes.append("figure_requests[%d].%s: %s" % (i, fk, note))
+        if isinstance(req.get("variables"), list):
+            nv_list = []
+            for v in req["variables"]:
+                nv, note = resolve(v)
+                if note:
+                    notes.append("figure_requests[%d].variables: %s" % (i, note))
+                nv_list.append(nv)
+            req["variables"] = nv_list
+    return notes
 
 
 # ----------------------------------------------------------------------------
@@ -1237,6 +1460,7 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
 
     case_path = find_case_file(input_dir)
     case = jload(case_path)
+    case, norm_notes = normalize_case(case)
     case_id = case.get("case_id") or "unknown-case"
     task_text = ""
     if task_file and os.path.isfile(task_file):
@@ -1275,10 +1499,13 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
         for r in rows:
             w.writerow({c: ("" if r.get(c) is None else r.get(c)) for c in cols})
 
+    remap_notes = remap_request_columns(figure_requests, cols)
+    norm_notes = list(norm_notes) + remap_notes
+
     col_map, map_notes = build_col_map(cols, dictionary)
     clean_data, quality = clean_dataset(cols, rows, dictionary, constraints)
     quality["column_mapping"] = col_map
-    quality["notes"] += map_notes
+    quality["notes"] += list(norm_notes) + map_notes
 
     # 数据质量报告
     jdump(quality, os.path.join(out_dir, "data_quality.json"))
@@ -1350,6 +1577,15 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
             chart_used, stats_out, sig_notes, mapping = renderer(
                 fig, ax, req, dictionary, clean_data, routed, venue, base_font)
             fig.tight_layout()
+            # 面板编号(若任务给 panel): 画在左上角并记录到 entry/spec/result.json
+            panel = req.get("panel")
+            if panel is not None and str(panel).strip():
+                entry["panel"] = str(panel).strip()
+                try:
+                    fig.text(0.02, 0.975, entry["panel"], fontsize=min(max(base_font + 1.0, 8.0), 14.0),
+                             fontweight="bold", va="top", ha="left")
+                except Exception as e:
+                    entry["notes"].append("panel 绘制失败: %s" % e)
             entry["actual_chart_type"] = chart_used
             entry["mapping"] = mapping
             entry["analysis"] = {"stats": stats_out, "significance_notes": sig_notes,
@@ -1420,6 +1656,7 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
         "data_path": data_path, "snapshot": snapshot, "snapshot_sha256": sha256_file(snapshot),
         "n_rows_in": quality["n_rows_in"], "n_rows_out": quality["n_rows_out"],
         "figure_requests": len(figure_requests), "delivered": n_delivered,
+        "schema_normalization_notes": norm_notes,
         "rules": {},
         "reproduce_commands": [
             "python3 -B %s run --input %s --task %s --work %s --out %s" % (
@@ -1462,6 +1699,9 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
             "dependencies": "dependencies.json",
             "rules": run_plan["rules"],
             "scripts": ["scripts/pipeline.py", "scripts/verify_figures.py", "scripts/audit_outputs.py"],
+            "figure_checks": "figure_checks.json (run 同一次调用自动生成)",
+            "audit": "audit.json (run 同一次调用自动生成)",
+            "reproducibility_compare": "reproducibility_compare.json (执行 rerun 时生成)",
             "reproduce_commands": run_plan["reproduce_commands"],
             "layout_adjustments": LAYOUT_NOTES,
             "gaps": DEPENDENCY_GAPS,
@@ -1525,8 +1765,14 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
                           "delivered": n_delivered}]
     jdump(result, os.path.join(out_dir, "result.json"))
 
-    # 逐图 QA(数值复核部分): 渲染值与重算值比对
-    _run_verification(case_path, os.path.join(out_dir, "result.json"), out_dir)
+    # 一次 run 自动完成: 独立数值复核(verify_figures) + 渲染/色板审计(audit_outputs)
+    qa = _run_qa(case_path, os.path.join(out_dir, "result.json"), out_dir)
+    if qa:
+        if isinstance(result.get("evidence_map"), dict):
+            result["evidence_map"]["qa"] = qa
+        else:
+            result["qa"] = qa
+        jdump(result, os.path.join(out_dir, "result.json"))
 
     return os.path.join(out_dir, "result.json")
 
@@ -1553,20 +1799,52 @@ def _stats_sentence(stats_out, req):
     return "; ".join(parts)
 
 
-def _run_verification(case_path, result_path, out_dir):
-    """调用 verify_figures.py(若存在) 做独立数值复核, 结果写入 figure_checks.json。"""
-    verify_script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                 "scripts", "verify_figures.py")
-    if not os.path.isfile(verify_script):
-        return
+def _run_qa(case_path, result_path, out_dir):
+    """一次 run 内自动执行 独立数值复核(verify_figures.py) + 渲染/色板审计(audit_outputs.py)。
+
+    产出 figure_checks.json / audit.json, 并返回确定性汇总(无时间戳/绝对路径)写入 result.json。
+    """
+    summary = {"verify": "figure_checks.json", "audit": "audit.json"}
+    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    verify_script = os.path.join(base, "scripts", "verify_figures.py")
+    audit_script = os.path.join(base, "scripts", "audit_outputs.py")
+    if os.path.isfile(verify_script):
+        try:
+            proc = subprocess.run([sys.executable, "-B", verify_script, "--result", result_path,
+                                   "--out", os.path.join(out_dir, "figure_checks.json")],
+                                  capture_output=True, text=True, timeout=300)
+            # verify 在 all_pass=False 时返回 2; 0/2 都是正常完成
+            if proc.returncode not in (0, 2):
+                DEPENDENCY_GAPS.append("verify_figures.py 返回 %d: %s" % (proc.returncode, proc.stderr[-500:]))
+        except Exception as e:
+            DEPENDENCY_GAPS.append("verify_figures.py 执行失败: %s" % e)
+    if os.path.isfile(audit_script):
+        try:
+            proc = subprocess.run([sys.executable, "-B", audit_script, "--result", result_path,
+                                   "--out", os.path.join(out_dir, "audit.json")],
+                                  capture_output=True, text=True, timeout=300)
+            if proc.returncode != 0:
+                DEPENDENCY_GAPS.append("audit_outputs.py 返回 %d: %s" % (proc.returncode, proc.stderr[-500:]))
+        except Exception as e:
+            DEPENDENCY_GAPS.append("audit_outputs.py 执行失败: %s" % e)
     try:
-        proc = subprocess.run([sys.executable, "-B", verify_script, "--result", result_path,
-                               "--out", os.path.join(out_dir, "figure_checks.json")],
-                              capture_output=True, text=True, timeout=300)
-        if proc.returncode != 0:
-            DEPENDENCY_GAPS.append("verify_figures.py 返回 %d: %s" % (proc.returncode, proc.stderr[-500:]))
-    except Exception as e:
-        DEPENDENCY_GAPS.append("verify_figures.py 执行失败: %s" % e)
+        vc = jload(os.path.join(out_dir, "figure_checks.json"))
+        v_figs = vc.get("figures") or []
+        checks = [c for f in v_figs for c in (f.get("checks") or [])]
+        summary.update({
+            "verify_all_pass": bool(vc.get("all_pass")),
+            "figures_checked": len(v_figs),
+            "checks_total": len(checks),
+            "checks_failed": sum(1 for c in checks if not c.get("pass")),
+        })
+    except Exception:
+        pass
+    try:
+        au = jload(os.path.join(out_dir, "audit.json"))
+        summary["audit_all_pass"] = bool((au.get("summary") or {}).get("all_pass"))
+    except Exception:
+        pass
+    return summary
 
 
 # ----------------------------------------------------------------------------
