@@ -7,9 +7,12 @@ sci-figure-publisher / test_pipeline.py
 第二次全链运行哈希对照, 任何一步失败退出非零。
 示例输出只用于回归, 不是正式案例结果。
 
+v3: 默认用例 = examples/min_example/input + examples/coverage/*(trend/composition/路由冲突降级),
+    并断言路由冲突图必须 delivered 且冲突进入 status.unmet。
+
 用法:
   python3 -B scripts/test_pipeline.py [--cases DIR1 [DIR2 ...]]
-  默认测 examples/min_example/input。
+  默认测 examples/min_example/input 与 examples/coverage 下全部用例。
 """
 import argparse
 import json
@@ -24,6 +27,18 @@ PIPELINE = os.path.join(HERE, "pipeline.py")
 VERIFY = os.path.join(HERE, "verify_figures.py")
 AUDIT = os.path.join(HERE, "audit_outputs.py")
 DEFAULT_CASE = os.path.join(HERE, "..", "examples", "min_example", "input")
+COVERAGE_DIR = os.path.join(HERE, "..", "examples", "coverage")
+
+
+def default_cases():
+    """默认: min_example/input + examples/coverage 下所有含 case.json 的目录(渲染器覆盖用例)。"""
+    cases = [DEFAULT_CASE]
+    if os.path.isdir(COVERAGE_DIR):
+        for name in sorted(os.listdir(COVERAGE_DIR)):
+            d = os.path.join(COVERAGE_DIR, name)
+            if os.path.isfile(os.path.join(d, "case.json")):
+                cases.append(d)
+    return cases
 
 
 def run(cmd):
@@ -62,12 +77,31 @@ def test_case(case_dir, tmp):
     missing_contract = [k for k in (case.get("output_contract") or {}) if k not in result]
     panels_req = sum(1 for r in (case.get("figure_requests") or []) if r.get("panel"))
     panels_out = sum(1 for f in (result.get("figures") or {}).get("figures", []) if f.get("panel"))
+    figs = (result.get("figures") or {}).get("figures", [])
+    # v3: 路由冲突(fallback_*) 必须真的降级交付, 并把冲突写入 status.unmet
+    conflicted = [f for f in figs if f.get("route_ok") is False]
+    conflict_ok = all(f.get("status") == "delivered" and
+                      any("路由冲突降级" in str(n) for n in (f.get("route_notes") or []))
+                      for f in conflicted)
+    # v3: coverage 用例的图表类型断言
+    cid = str(case.get("case_id") or "").upper()
+    chart_expect_ok = True
+    if "COVERAGE-TREND" in cid:
+        chart_expect_ok = any(f.get("chart_type") == "line_with_points" for f in figs)
+    if "COVERAGE-COMPOSITION" in cid:
+        chart_expect_ok = any(f.get("chart_type") == "stacked_bar" for f in figs)
+    if "COVERAGE-ROUTE-CONFLICT" in cid:
+        kinds = {f.get("chart_type") for f in figs}
+        chart_expect_ok = (kinds == {"comparison_auto", "scatter_with_fit"}
+                           and all(f.get("status") == "delivered" for f in figs)
+                           and any("按实际形状降级" in str(u) for u in (result["status"].get("unmet") or [])))
     ok = (checks["all_pass"] and audit["summary"]["all_pass"] and not cmp["mismatched"]
           and result["status"]["overall"] == "complete" and not missing_contract
           and result.get("case_id") == case.get("case_id")
           and qa.get("verify_all_pass") is True and qa.get("audit_all_pass") is True
           and qa.get("checks_failed") == 0
-          and (panels_req == 0 or panels_out == panels_req))
+          and (panels_req == 0 or panels_out == panels_req)
+          and conflict_ok and chart_expect_ok)
     print("case=%s figures=%d/%d verify=%s audit=%s rerun_matched=%d/%d contract_missing=%s => %s" % (
         os.path.basename(case_dir),
         result["figures"]["n_delivered"], result["figures"]["n_requested"],
@@ -80,11 +114,13 @@ def test_case(case_dir, tmp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cases", nargs="*", default=[DEFAULT_CASE])
+    ap.add_argument("--cases", nargs="*", default=None,
+                    help="用例目录列表; 省略则测 min_example/input + examples/coverage/*")
     args = ap.parse_args()
+    cases = args.cases or default_cases()
     tmp = tempfile.mkdtemp(prefix="sciviz-test-")
     try:
-        for case in args.cases:
+        for case in cases:
             test_case(os.path.abspath(case), tempfile.mkdtemp(dir=tmp))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

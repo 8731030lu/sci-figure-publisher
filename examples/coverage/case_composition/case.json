@@ -1,0 +1,37 @@
+{
+  "case_id": "COVERAGE-COMPOSITION-01",
+  "task_instruction": "覆盖用例(合成, 非正式测试案例): 三个站点、三个类群的生物量构成, 验证 composition -> stacked_bar 渲染路径与三格式导出。",
+  "output_contract": {
+    "figures": "图件清单: 图型与选择理由、文件(PDF/PNG/SVG/TSV/CSV/spec/分析)、图注、QA",
+    "evidence_map": "规则、快照、复现命令、缺口清单",
+    "状态说明": "缺口与不确定性"
+  },
+  "venue": {"name": "通用单栏(合成覆盖用例)", "width_mm": 89, "min_font_pt": 6, "dpi": 600},
+  "data_dictionary": {
+    "site": {"label": "站点", "type": "categorical"},
+    "species": {"label": "类群", "type": "categorical"},
+    "mass_g": {"label": "生物量", "type": "continuous", "unit": "g"}
+  },
+  "figure_requests": [
+    {"figure_id": "C1", "purpose": "composition", "chart_hint": "stacked_bar", "x": "site", "y": "mass_g",
+     "group": "species", "x_label": "站点", "y_label": "生物量", "unit": "g", "panel": "A",
+     "title": "各站点生物量构成(按类群)", "venue": "default_single_column", "height_mm": 62}
+  ],
+  "dataset": {
+    "name": "COVERAGE 站点生物量构成表(合成)",
+    "note": "合成数据, 仅用于渲染器覆盖回归, 不是正式案例。",
+    "columns": ["site", "species", "mass_g"],
+    "rows": [
+      {"site": "S1", "species": "A", "mass_g": 12.4},
+      {"site": "S1", "species": "B", "mass_g": 8.1},
+      {"site": "S1", "species": "C", "mass_g": 5.3},
+      {"site": "S2", "species": "A", "mass_g": 9.7},
+      {"site": "S2", "species": "B", "mass_g": 11.2},
+      {"site": "S2", "species": "C", "mass_g": 6.5},
+      {"site": "S3", "species": "A", "mass_g": 14.0},
+      {"site": "S3", "species": "B", "mass_g": 7.6},
+      {"site": "S3", "species": "C", "mass_g": 4.8}
+    ]
+  },
+  "constraints": {"budget_seconds": 900}
+}

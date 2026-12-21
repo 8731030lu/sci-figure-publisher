@@ -1,0 +1,44 @@
+{
+  "case_id": "COVERAGE-ROUTE-CONFLICT-01",
+  "task_instruction": "覆盖用例(合成, 非正式测试案例): 两张图分别故意让 purpose 与数据形状不一致——F1 要 trend 但 x 是分类变量; F2 要 comparison 但 x 是连续变量。验证路由冲突时按实际数据形状降级交付(不得报「无渲染器」), 且冲突记入 status.unmet。",
+  "output_contract": {
+    "figures": "图件清单: 图型与选择理由、route_ok、route_notes(含降级说明)、文件、图注、QA",
+    "evidence_map": "规则、快照、复现命令、缺口清单",
+    "状态说明": "缺口与不确定性(须含路由冲突降级记录)"
+  },
+  "venue": {"name": "通用单栏(合成覆盖用例)", "width_mm": 89, "min_font_pt": 6, "dpi": 600},
+  "data_dictionary": {
+    "quarter": {"label": "季度", "type": "categorical"},
+    "yield_kg": {"label": "产量", "type": "continuous", "unit": "kg"},
+    "dose_mg": {"label": "剂量", "type": "continuous", "unit": "mg"},
+    "response": {"label": "响应值", "type": "continuous", "unit": "a.u."}
+  },
+  "figure_requests": [
+    {"figure_id": "F1", "purpose": "trend", "chart_hint": "line", "x": "quarter", "y": "yield_kg",
+     "x_label": "季度", "y_label": "产量", "unit": "kg", "panel": "A",
+     "title": "产量按季度(该 purpose 与形状冲突, 触发降级)", "venue": "default_single_column", "height_mm": 62},
+    {"figure_id": "F2", "purpose": "comparison", "chart_hint": "bar", "x": "dose_mg", "y": "response",
+     "x_label": "剂量", "x_unit": "mg", "y_label": "响应值", "unit": "a.u.", "panel": "B",
+     "title": "响应值随剂量(该 purpose 与形状冲突, 触发降级)", "venue": "default_single_column", "height_mm": 62}
+  ],
+  "dataset": {
+    "name": "COVERAGE 路由冲突表(合成)",
+    "note": "合成数据, 仅用于路由冲突降级回归, 不是正式案例。",
+    "columns": ["quarter", "yield_kg", "dose_mg", "response"],
+    "rows": [
+      {"quarter": "Q1", "yield_kg": 52.1, "dose_mg": 10, "response": 18.2},
+      {"quarter": "Q2", "yield_kg": 61.4, "dose_mg": 20, "response": 26.5},
+      {"quarter": "Q3", "yield_kg": 58.7, "dose_mg": 40, "response": 34.8},
+      {"quarter": "Q4", "yield_kg": 66.2, "dose_mg": 10, "response": 19.0},
+      {"quarter": "Q1", "yield_kg": 54.8, "dose_mg": 20, "response": 27.4},
+      {"quarter": "Q2", "yield_kg": 63.0, "dose_mg": 40, "response": 35.9},
+      {"quarter": "Q3", "yield_kg": 60.1, "dose_mg": 10, "response": 18.7},
+      {"quarter": "Q4", "yield_kg": 68.5, "dose_mg": 20, "response": 25.8},
+      {"quarter": "Q1", "yield_kg": 49.7, "dose_mg": 40, "response": 36.1},
+      {"quarter": "Q2", "yield_kg": 59.6, "dose_mg": 10, "response": 20.4},
+      {"quarter": "Q3", "yield_kg": 62.3, "dose_mg": 20, "response": 27.9},
+      {"quarter": "Q4", "yield_kg": 65.8, "dose_mg": 40, "response": 34.2}
+    ]
+  },
+  "constraints": {"budget_seconds": 900}
+}

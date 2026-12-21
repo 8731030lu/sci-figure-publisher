@@ -2,7 +2,7 @@
 
 科研数据可视化发表级流水线 Skill —— 把科研数据表做成可投稿图件, 并让图上每个视觉元素都能回到源数据、让他人可重跑。
 
-本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品（v2.0.0）。
+本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品（v3.0.0）。
 入口: [SKILL.md](SKILL.md); 作品说明: [SUBMISSION.md](SUBMISSION.md); 文档: [docs/](docs/)。
 
 ## 一条命令完成全链
@@ -16,6 +16,13 @@ python3 -B scripts/pipeline.py run \
 → matplotlib 绘图(含面板编号 panel) → PDF(字体嵌入)/600dpi PNG/可编辑 SVG 三格式导出
 → **自动**独立纯 Python 数值复核(figure_checks.json) → **自动**渲染与色板审计(audit.json)
 → result.json 动态回填 output_contract → 复现证据。
+
+## v3.0.0 变更要点
+
+- 修复路由冲突时 `fallback_*` 无渲染器：purpose 与数据形状矛盾时按实际形状降级（trend×分类 x → `comparison_auto`、comparison×连续 x → `scatter_with_fit` 等），`route_ok=false` 且冲突写入 `route_notes` 与 `status.unmet`
+- 致命异常兜底：`main()` 捕获异常并写最小 `result.json`（case_id + 契约键 + `error` + status.unmet），不伪造图件/统计
+- 新增 `examples/coverage/`（case_trend / case_composition / case_route_conflict），`test_pipeline.py` 默认并入并断言降级行为
+- 数据装载失败信息可读化（不再 `TypeError`）；`expected_output/` 重新生成为 v3.0.0
 
 ## v2.0.0 变更要点
 
@@ -54,6 +61,7 @@ rules/
 examples/min_example/        # 合成最小示例(明确标注非正式案例)
   input/                     #   case.json + task.md (24 行合成数据)
   expected_output/           #   示意输出(示例, 路径已令牌化)
+examples/coverage/           # 合成覆盖用例(case_trend / case_composition / case_route_conflict)
 ```
 
 ## 图型覆盖
@@ -64,9 +72,11 @@ examples/min_example/        # 合成最小示例(明确标注非正式案例)
 
 ## 自测证据(与平台正式案例无关)
 
-3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)与 3 个合成压力案例
-(中文列名、缺失、重复行、n=1 组、零方差列、10 类别、显著性透传、最小示例)在本地全链运行:
-全部 `complete`，独立数值复核与渲染审计全 PASS，第二次全链运行文件哈希一致(iris 38/38、最小示例 22/22)。
+3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)、3 个合成压力案例
+(中文列名、缺失、重复行、n=1 组、零方差列、10 类别、显著性透传、最小示例)与 3 个覆盖用例
+(`examples/coverage/`: trend / composition / 路由冲突降级)在本地全链运行:
+全部 `complete`，独立数值复核与渲染审计全 PASS，第二次全链运行文件哈希一致(iris 38/38、最小示例 22/22、coverage 14/14、14/14、22/22)。
+致命异常兜底实测: 数据文件缺失 / 空输入目录仍写出最小 `result.json`(case_id + 契约键 + error)。
 本地代理对照(`docs/LOCAL_COMPARISON.md`): 同一输入下 baseline_naive 2 文件 / 100dpi PNG / 0 图注,
 本 Skill 22 文件 / 600dpi / 2 图注 / 2 panel / 数值复核 ✔ / 审计 ✔ / 复现 22/22。
 

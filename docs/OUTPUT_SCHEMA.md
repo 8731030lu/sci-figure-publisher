@@ -24,10 +24,11 @@
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `case_id` | str | 与输入 `case.json.case_id` 一致 |
-| `skill` | `{name, version}` | 技能名与版本（当前 2.0.0） |
+| `skill` | `{name, version}` | 技能名与版本（当前 3.0.0） |
 | `generated_at` | ISO datetime | 生成本次结果的本地时间（复现对照时忽略） |
 | `<output_contract 的每个键>` | any | **逐键存在且有真实内容**：`figures` / `data_to_visual_map` / `evidence_map` / `状态说明` 有预置回填；未知键给 `{contract_description, note}` 并记入 `status.unmet` |
-| `status` | `{overall, completed, unmet, notes}` | `overall ∈ {complete, partial}`；`complete` 仅当全部请求图均 delivered 且无 unmet |
+| `status` | `{overall, completed, unmet, notes}` | `overall ∈ {complete, partial, error}`；`complete` 仅当全部请求图均 delivered 且无 unmet；`error` 仅当 run 致命失败（见 `error`） |
+| `error` | str | 仅致命异常兜底(最小 result.json)时出现：异常类型 + 消息 |
 | `uncertainty` | list | 证据无法覆盖的事项（如视觉语义复核） |
 | `baseline_comparison` | `{claim, dimensions[]}` | 与基础 Agent 典型行为的定性对照；**不虚构基线分数** |
 | `run_log` | list | 运行步骤摘要 |
@@ -48,6 +49,7 @@ figures = { n_requested: int, n_delivered: int, figures: [figure_entry, ...] }
 | `request` | 原请求逐键回显（含 `panel`、`error_bar`、`significance` 等） |
 | `venue` | 生效的版面参数（width_mm / height_mm / min_font_pt / raster_dpi） |
 | `chart_type` | 路由到的 chart 名（如 `comparison_auto`） |
+| `route_ok` | 请求 `purpose` 与数据形状是否一致；`false` 时已按实际形状降级（见 `route_notes` 与 `status.unmet`） |
 | `actual_chart_type` | 实际渲染的 chart 名（如 `violin_with_box_and_points`） |
 | `selection_rationale` | 选择该图型的理由 |
 | `rejected_alternatives` | 被拒绝的图型与理由（如 `pie(...)`） |

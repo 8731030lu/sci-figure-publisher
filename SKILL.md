@@ -138,6 +138,8 @@ python3 -m pip install --user pandas scipy
 | CJK 标签无可用字体 | 按候选表查找真实 CJK 字体并记录实际字体;无则保留文本并记 font_gap(缺字形如实记录),绝不静默替换文字 |
 | pandas/scipy 缺失 | 内置装载器/统计降级;写 dependencies.gaps;有网络时 pip 安装后复跑 |
 | 数据文件路径失效 | 多基目录回退;仍失败报告全部尝试路径 |
+| purpose 与数据形状矛盾(路由冲突) | `route_ok=false`;按实际形状降级到可执行图型(如 trend×分类 x → comparison_auto、comparison×连续 x → scatter_with_fit),冲突写入 `route_notes` 与 `status.unmet`;不报「无渲染器」 |
+| run 起始/中段致命异常 | 仍写最小 `result.json`(case_id + 契约键 + `error` + `status.unmet`),不伪造图件/统计 |
 | 单图渲染失败 | 其他图继续;该图 status=error + 真实原因 |
 | 任一出图或 QA 失败 | 整体状态 partial,不写 complete |
 
@@ -158,6 +160,8 @@ python3 -B /skills/weekly-skill/scripts/pipeline.py run \
   --input examples/min_example/input --task examples/min_example/input/task.md \
   --work /tmp/sciviz-demo-work --out /tmp/sciviz-demo-out
 ```
+
+覆盖用例(合成, 非正式): `examples/coverage/` —— `case_trend`(datetime 趋势)、`case_composition`(堆叠构成)、`case_route_conflict`(路由冲突按实际形状降级); `scripts/test_pipeline.py` 默认一并回归。
 
 ## 文档
 

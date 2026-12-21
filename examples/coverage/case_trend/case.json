@@ -1,0 +1,39 @@
+{
+  "case_id": "COVERAGE-TREND-01",
+  "task_instruction": "覆盖用例(合成, 非正式测试案例): 用 12 个月的月平均气温画趋势线(x 列在数据字典中声明为 datetime), 验证 trend -> line_with_points 渲染路径与三格式导出。",
+  "output_contract": {
+    "figures": "图件清单: 图型与选择理由、文件(PDF/PNG/SVG/TSV/CSV/spec/分析)、图注、QA",
+    "evidence_map": "规则、快照、复现命令、缺口清单",
+    "状态说明": "缺口与不确定性"
+  },
+  "venue": {"name": "通用单栏(合成覆盖用例)", "width_mm": 89, "min_font_pt": 6, "dpi": 600},
+  "data_dictionary": {
+    "month": {"label": "月份", "type": "datetime"},
+    "temp_c": {"label": "月平均气温", "type": "continuous", "unit": "°C"}
+  },
+  "figure_requests": [
+    {"figure_id": "T1", "purpose": "trend", "chart_hint": "line", "x": "month", "y": "temp_c",
+     "x_label": "月份", "y_label": "月平均气温", "unit": "°C", "panel": "A",
+     "title": "月平均气温趋势 (2024)", "venue": "default_single_column", "height_mm": 62}
+  ],
+  "dataset": {
+    "name": "COVERAGE 月度气温表(合成)",
+    "note": "合成数据, 仅用于渲染器覆盖回归, 不是正式案例。",
+    "columns": ["month", "temp_c"],
+    "rows": [
+      {"month": "2024-01-01", "temp_c": 3.8},
+      {"month": "2024-02-01", "temp_c": 6.1},
+      {"month": "2024-03-01", "temp_c": 10.4},
+      {"month": "2024-04-01", "temp_c": 15.7},
+      {"month": "2024-05-01", "temp_c": 20.3},
+      {"month": "2024-06-01", "temp_c": 24.1},
+      {"month": "2024-07-01", "temp_c": 26.9},
+      {"month": "2024-08-01", "temp_c": 25.8},
+      {"month": "2024-09-01", "temp_c": 21.2},
+      {"month": "2024-10-01", "temp_c": 15.0},
+      {"month": "2024-11-01", "temp_c": 8.9},
+      {"month": "2024-12-01", "temp_c": 4.2}
+    ]
+  },
+  "constraints": {"budget_seconds": 900}
+}

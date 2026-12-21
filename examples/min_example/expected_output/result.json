@@ -3,9 +3,9 @@
  "case_id": "EXAMPLE-SCIVIZ-001-NOT-A-TEST-CASE",
  "skill": {
   "name": "sci-figure-publisher",
-  "version": "2.0.0"
+  "version": "3.0.0"
  },
- "generated_at": "2026-12-20T14:06:27+08:00",
+ "generated_at": "2026-12-21T11:10:23+08:00",
  "figures": {
   "n_requested": 2,
   "n_delivered": 2,
@@ -40,7 +40,7 @@
      "pdf": {
       "path": "<OUT>\\figure_F1.pdf",
       "bytes": 13732,
-      "sha256": "c88599111197a22aec83e01bdea164de0ff6be002344dc1734e1e6a1c72bc58b",
+      "sha256": "b1c46435106a08c68c2a1706e2f4ba0b8b1cb8c8237c81e06f466d001318c027",
       "dpi": null
      },
      "png": {
@@ -52,7 +52,7 @@
      "svg": {
       "path": "<OUT>\\figure_F1.svg",
       "bytes": 14333,
-      "sha256": "e6bd8c71bf23b64ac7a1f6702b7bfd42231877f0f6013c554bd308d17c41d238",
+      "sha256": "0943c4aa9b0448866e7b07e7bfe1ad1b6b0565565fed01ab8e6b223f68247570",
       "dpi": null
      },
      "tsv": "<OUT>\\figure_F1.tsv",
@@ -69,6 +69,7 @@
      "plotted_file": "figure_F1.tsv"
     },
     "chart_type": "comparison_auto",
+    "route_ok": true,
     "selection_rationale": "无序分类 x 连续 y 的组间比较",
     "rejected_alternatives": [
      "pie(角度编码不表达离散与误差)",
@@ -122,7 +123,7 @@
      "base_font_pt": 8.01
     },
     "caption": {
-     "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v2.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+     "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v3.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
     }
    },
    {
@@ -156,7 +157,7 @@
      "pdf": {
       "path": "<OUT>\\figure_F2.pdf",
       "bytes": 16517,
-      "sha256": "759855e5d017a6233af368e9a650878600173a5f2e462f05ae3c72f3167020f9",
+      "sha256": "18824a028622f0828bd888cc32bfa5d874b0b713c196e74d6e86124e1936169b",
       "dpi": null
      },
      "png": {
@@ -168,7 +169,7 @@
      "svg": {
       "path": "<OUT>\\figure_F2.svg",
       "bytes": 13685,
-      "sha256": "4f4a42a31da78d4c5f971fa11f395c150723e1e473d1e73ebce6685f3ac18cdf",
+      "sha256": "40962b84f46adde54cca7072ece897c671aea12b4cad401196c2d7a3dca58818",
       "dpi": null
      },
      "tsv": "<OUT>\\figure_F2.tsv",
@@ -185,6 +186,7 @@
      "plotted_file": "figure_F2.tsv"
     },
     "chart_type": "scatter_with_fit",
+    "route_ok": true,
     "selection_rationale": "连续-连续关联用散点+拟合; 拟合口径(总体/分组)写入图注",
     "rejected_alternatives": [
      "line(非有序观测不连线)",
@@ -218,7 +220,7 @@
      "base_font_pt": 8.01
     },
     "caption": {
-     "standalone_text": "图 F2. 产量与平均温度的关系(按站点分色)；Pearson r=0.778 (p=1.23e-05, n=23); Spearman rho=0.788；n=23；图由 sci-figure-publisher v2.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+     "standalone_text": "图 F2. 产量与平均温度的关系(按站点分色)；Pearson r=0.778 (p=1.23e-05, n=23); Spearman rho=0.788；n=23；图由 sci-figure-publisher v3.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
     }
    }
   ]

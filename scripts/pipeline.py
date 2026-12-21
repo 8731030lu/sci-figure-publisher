@@ -17,6 +17,9 @@ sci-figure-publisher / pipeline.py
 v2.0.0: run 一次调用自动完成 数值复核 + 渲染/色板审计(figure_checks.json / audit.json);
         渲染面板编号(panel); 宽容解析 case.json 的类型/别名形态(见 run_plan.schema_normalization_notes)。
 
+v3.0.0: 修复 fallback_* 无渲染器(路由冲突时按实际数据形状降级, 并把冲突写入 status.unmet);
+        致命异常也写最小 result.json(case_id + 契约键 + 失败原因, 不伪造图件/统计)。
+
 依赖: numpy, matplotlib (必需); pandas (推荐, 表格装载); scipy (推荐, p 值与事后检验)。
 缺 pandas 时以内置 csv/sqlite3 装载; 缺 scipy 时相关 p 值与事后检验记为 dependency_gap,
 统计量本身仍由 numpy 独立计算。任何缺失都在 dependencies.json 与 result.json 中如实记录。
@@ -67,7 +70,7 @@ except Exception:
     HAVE_SCIPY = False
 
 SKILL_NAME = "sci-figure-publisher"
-SKILL_VERSION = "2.0.0"
+SKILL_VERSION = "3.0.0"
 RNG = None  # 惰性初始化, 保证确定性
 
 DEPENDENCY_GAPS = []
@@ -838,7 +841,7 @@ def route_figure(req, dictionary, clean_data):
             "reject": ["scatter_matrix(变量多时不可读)"],
         },
         "trend": {
-            "when": (x_type in ("datetime", "ordered", "continuous") and y_type == "continuous"),
+            "when": (x_type in ("datetime", "ordinal", "ordered", "continuous") and y_type == "continuous"),
             "chart": "line_with_points",
             "rationale": "有序/时间 x 上按真实次序连线",
             "reject": ["bar(时间序列画并列柱丢失次序线索)"],
@@ -888,6 +891,21 @@ def route_figure(req, dictionary, clean_data):
     if not ok:
         info["notes"].append("数据形状与 purpose 矛盾(x=%s, y=%s): 按实际形状降级并如实记录" % (x_type, y_type))
     return info
+
+
+def _shape_fallback_chart(x_type, y_type, req):
+    """purpose 的图型与数据形状不一致时, 依实际形状选一个可执行图型(原 purpose 与拒绝理由保留在 notes)。"""
+    if x_type == "continuous" and y_type == "continuous":
+        return "scatter_with_fit"
+    if x_type in ("datetime", "ordinal", "ordered") and y_type == "continuous":
+        return "line_with_points"
+    if x_type == "categorical" and y_type == "continuous":
+        return "comparison_auto"
+    if x_type == "continuous" and y_type is None:
+        return "histogram_with_density"
+    if x_type == "categorical" and y_type is None:
+        return "sorted_horizontal_bar"
+    return None
 
 
 # ----------------------------------------------------------------------------
@@ -1405,12 +1423,15 @@ RENDERERS = {
     "scatter_with_fit": render_scatter,
     "fallback_scatter_with_fit": render_scatter,
     "line_with_points": render_trend,
+    "fallback_line_with_points": render_trend,
     "histogram_with_density": render_distribution,
+    "fallback_histogram_with_density": render_distribution,
     "sorted_horizontal_bar": render_count,
+    "fallback_sorted_horizontal_bar": render_count,
     "stacked_bar": render_composition,
+    "fallback_stacked_bar": render_composition,
     "heatmap_pearson": render_heatmap,
     "fallback_heatmap_pearson": render_heatmap,
-    "fallback_line_with_points": render_trend,
 }
 
 
@@ -1487,9 +1508,12 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
         except Exception as e:
             load_error = str(e)
     if cols is None and not load_error:
-        cols, rows = load_dataset(dataset)
+        loaded = load_dataset(dataset)
+        if loaded is not None:
+            cols, rows = loaded
     if cols is None:
-        raise RuntimeError("数据装载失败: %s; 尝试路径: %s" % (load_error or "无内联 rows", tried_paths))
+        raise RuntimeError("数据装载失败: %s; 尝试路径: %s" % (
+            load_error or "dataset 既无内联 rows 也无可读文件", tried_paths))
 
     # 原始快照
     snapshot = os.path.join(work_dir, "source_data.tsv")
@@ -1559,7 +1583,17 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
                  "notes": [], "lineage": {}}
         try:
             routed = route_figure(req, dictionary, clean_data)
+            if str(routed.get("routed_chart", "")).startswith("fallback_"):
+                orig_chart = str(routed["routed_chart"])
+                shape_chart = _shape_fallback_chart(routed.get("x_type"), routed.get("y_type"), req)
+                chosen = shape_chart or orig_chart[len("fallback_"):]
+                routed["notes"].append("路由冲突降级: %s -> %s (x=%s, y=%s)" % (
+                    orig_chart, chosen, routed.get("x_type"), routed.get("y_type")))
+                routed["routed_chart"] = chosen
+                DEPENDENCY_GAPS.append("图 %s: purpose=%s 与数据形状不符, 已按实际形状降级为 %s" % (
+                    fid, req.get("purpose"), chosen))
             entry.update({"chart_type": routed["routed_chart"],
+                          "route_ok": routed.get("route_ok", True),
                           "selection_rationale": routed["selection_rationale"],
                           "rejected_alternatives": routed["rejected_alternatives"],
                           "route_notes": routed["notes"]})
@@ -1572,6 +1606,8 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
                 venue["height_mm"] = plot_h_mm
             fig, ax = plt.subplots(figsize=fig_size_in(venue["width_mm"], venue["height_mm"]))
             renderer = RENDERERS.get(routed["routed_chart"])
+            if renderer is None and str(routed["routed_chart"]).startswith("fallback_"):
+                renderer = RENDERERS.get(str(routed["routed_chart"])[len("fallback_"):])
             if renderer is None:
                 raise RuntimeError("无渲染器: %s" % routed["routed_chart"])
             chart_used, stats_out, sig_notes, mapping = renderer(
@@ -1927,6 +1963,60 @@ def rerun_compare(work_dir, out_dir2, out_dir1):
 # CLI
 # ----------------------------------------------------------------------------
 
+def _fatal_result_payload(input_dir, exc):
+    """最小可核验结果: run 在起始阶段失败时仍保留 case_id / 契约键 / 失败原因(不伪造图件与统计)。"""
+    case_id = "unknown-case"
+    contract = {}
+    try:
+        raw = jload(find_case_file(input_dir))
+        case_id = str(raw.get("case_id") or case_id)
+        c = raw.get("output_contract")
+        if isinstance(c, list):
+            contract = {str(x): "contract field" for x in c if str(x).strip()}
+        elif isinstance(c, dict):
+            contract = c
+    except Exception:
+        pass
+    err = "%s: %s" % (type(exc).__name__, exc)
+    payload = {
+        "case_id": case_id,
+        "skill": {"name": SKILL_NAME, "version": SKILL_VERSION},
+        "generated_at": now_iso(),
+        "error": err,
+        "status": {
+            "overall": "error",
+            "completed": [],
+            "unmet": [err],
+            "notes": ["run 在起始/中段失败: 此处只写最小 result.json, 不伪造任何图件、统计或显著性"],
+        },
+        "uncertainty": [{"item": "未产出", "reason": "run_pipeline 异常终止: %s" % err}],
+    }
+    for k, d in contract.items():
+        payload[k] = {"contract_description": d,
+                      "note": "run 异常终止, 未产出该字段内容; 见 status.unmet"}
+    return payload
+
+
+def write_fatal_result(input_dir, out_dir, exc):
+    """致命异常兜底: 已有 result.json 则只追加错误记录; 否则写最小 result.json。返回其路径。"""
+    os.makedirs(out_dir, exist_ok=True)
+    rp = os.path.join(out_dir, "result.json")
+    err = "%s: %s" % (type(exc).__name__, exc)
+    if os.path.isfile(rp):
+        try:
+            obj = jload(rp)
+            st = obj.setdefault("status", {})
+            st["unmet"] = list(st.get("unmet") or []) + [err]
+            st["notes"] = list(st.get("notes") or []) + ["run 后段异常: 保留主结果并在此记录"]
+            obj.setdefault("uncertainty", []).append({"item": "运行异常", "reason": err})
+            jdump(obj, rp)
+            return rp
+        except Exception:
+            pass
+    jdump(_fatal_result_payload(input_dir, exc), rp)
+    return rp
+
+
 def main():
     ap = argparse.ArgumentParser(description="sci-figure-publisher pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1942,15 +2032,26 @@ def main():
     sc = sub.add_parser("selfcheck")
     args = ap.parse_args()
     if args.cmd == "run":
-        out = run_pipeline(args.input, args.task, args.work, args.out)
-        log("result.json -> %s" % out)
+        try:
+            out = run_pipeline(args.input, args.task, args.work, args.out)
+            log("result.json -> %s" % out)
+            return 0
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            p = write_fatal_result(args.input, args.out, e)
+            log("FATAL: %s" % e)
+            log("minimal result.json -> %s" % p)
+            return 0
     elif args.cmd == "rerun":
         cmp = rerun_compare(args.work, args.out2, args.out1)
         log("reproducibility: matched=%d mismatched=%d" % (len(cmp["matched"]), len(cmp["mismatched"])))
+        return 0
     elif args.cmd == "selfcheck":
         print(json.dumps({"numpy": np.__version__, "matplotlib": HAVE_MPL,
                           "pandas": HAVE_PD, "scipy": HAVE_SCIPY}, indent=1))
+        return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
