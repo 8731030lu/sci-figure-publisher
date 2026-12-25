@@ -2,7 +2,7 @@
 
 科研数据可视化发表级流水线 Skill —— 把科研数据表做成可投稿图件, 并让图上每个视觉元素都能回到源数据、让他人可重跑。
 
-本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品（v3.0.0）。
+本仓库是 Agentic Science Playground 题目 **「科研数据可视化」(challenge-9562cc8d)** 的参赛作品（v4.0.0）。
 入口: [SKILL.md](SKILL.md); 作品说明: [SUBMISSION.md](SUBMISSION.md); 文档: [docs/](docs/)。
 
 ## 一条命令完成全链
@@ -16,6 +16,14 @@ python3 -B scripts/pipeline.py run \
 → matplotlib 绘图(含面板编号 panel) → PDF(字体嵌入)/600dpi PNG/可编辑 SVG 三格式导出
 → **自动**独立纯 Python 数值复核(figure_checks.json) → **自动**渲染与色板审计(audit.json)
 → result.json 动态回填 output_contract → 复现证据。
+
+## v4.0.0 变更要点
+
+- 形状×purpose 矩阵补齐：`_shape_fallback_chart` 对分类×分类等错位形状统一降级 `sorted_horizontal_bar`（`render_count` 在 x 连续、y 非连续时改对 y 计数）
+- `distribution.when` 改为 `x 连续 or (x 缺失 and y 连续)`，修 x 分类/日期 + y 连续时 `float()` 报错
+- 请求列不存在 → 该图 `status=error` + `status.unmet`；`figure_requests` 为空 → `status.unmet`
+- 新增 `scripts/test_shape_matrix.py`（7 purpose × 6 shape = 42 组合 + 缺列 + 空请求），`test_pipeline.py` 末尾自动运行
+- `expected_output/` 重新生成为 v4.0.0
 
 ## v3.0.0 变更要点
 
@@ -53,6 +61,7 @@ scripts/
   compare_with_naive.py      # 本地代理对照: 跑两套并清点 12 项要素指标
   test_pipeline.py           # 端到端回归(含两次全链运行哈希对照)
   test_schema_aliases.py     # schema 别名/类型归一单测
+  test_shape_matrix.py       # 形状×purpose 矩阵(42 组合)+缺列+空请求回归
 rules/
   chart_routing.json         # 图型路由与拒绝理由
   encoding_rules.json        # 视觉编码、基线、对数轴、可读性防御
@@ -77,6 +86,7 @@ examples/coverage/           # 合成覆盖用例(case_trend / case_composition 
 (`examples/coverage/`: trend / composition / 路由冲突降级)在本地全链运行:
 全部 `complete`，独立数值复核与渲染审计全 PASS，第二次全链运行文件哈希一致(iris 38/38、最小示例 22/22、coverage 14/14、14/14、22/22)。
 致命异常兜底实测: 数据文件缺失 / 空输入目录仍写出最小 `result.json`(case_id + 契约键 + error)。
+形状矩阵(`scripts/test_shape_matrix.py`, 合成): 7 purpose × 6 shape = 42 组合全部 delivered(verify/audit PASS); 扩展 20 个形状组合亦 20/20 delivered; 缺列→error+unmet; 空请求→unmet。
 本地代理对照(`docs/LOCAL_COMPARISON.md`): 同一输入下 baseline_naive 2 文件 / 100dpi PNG / 0 图注,
 本 Skill 22 文件 / 600dpi / 2 图注 / 2 panel / 数值复核 ✔ / 审计 ✔ / 复现 22/22。
 

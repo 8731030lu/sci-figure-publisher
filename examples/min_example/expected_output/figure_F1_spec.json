@@ -48,6 +48,6 @@
   ]
  },
  "caption": {
-  "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v3.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+  "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v4.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
  }
 }

@@ -33,15 +33,15 @@
 | 评分点 | 分值 | 证据位置 |
 |---|---|---|
 | 调用与易用性 | 3 | `SKILL.md` 开头「快速路径 (Quick path)」：一条命令 + 两个收尾动作；`examples/min_example/`（输入、命令、期望输出）；`docs/OUTPUT_SCHEMA.md`（字段字典） |
-| 运行稳定性 | 4 | 本地 3 个 UCI 案例（Concrete 1030/Iris 150/Wine 178，CSV+SQLite）、3 个合成案例（pressure/sig/min_example）与 3 个覆盖用例（`examples/coverage/`：trend / composition / 路由冲突降级）全链 `complete`、`verify_all_pass=true`、`audit_all_pass=true`；`scripts/test_pipeline.py` 回归（含 rerun 哈希一致 22/22、14/14、22/22、14/14）；`scripts/test_schema_aliases.py` 别名归一单测；`run_plan.schema_normalization_notes` 记录每次归一 |
-| 异常处理 | 3 | `SKILL.md` 异常处理矩阵（18 行）；实现落点：`status.unmet`、`figures[].format_gaps`、`figures[].status=error` + `error`、`dependencies.gaps`、`route_ok=false` + `route_notes`（路由冲突按形状降级）、致命异常最小 `result.json`（`error` + 契约键）；n=1 → `sd/se/ci95=null`；零方差 → `r=null`；缺列不伪造 |
+| 运行稳定性 | 4 | 本地 3 个 UCI 案例（Concrete 1030/Iris 150/Wine 178，CSV+SQLite）、3 个合成案例（pressure/sig/min_example）与 3 个覆盖用例（`examples/coverage/`：trend / composition / 路由冲突降级）全链 `complete`、`verify_all_pass=true`、`audit_all_pass=true`；`scripts/test_pipeline.py` 回归（含 rerun 哈希一致 22/22、14/14、22/22、14/14）；`scripts/test_shape_matrix.py` 形状×purpose 矩阵 42 组合全 delivered（verify/audit PASS）+ 缺列/空请求断言；`scripts/test_schema_aliases.py` 别名归一单测；`run_plan.schema_normalization_notes` 记录每次归一 |
+| 异常处理 | 3 | `SKILL.md` 异常处理矩阵（20 行）；实现落点：`status.unmet`、`figures[].format_gaps`、`figures[].status=error` + `error`、`dependencies.gaps`、`route_ok=false` + `route_notes`（路由冲突按形状降级）、请求列不存在→该图 error + unmet、空 `figure_requests`→unmet、致命异常最小 `result.json`（`error` + 契约键）；n=1 → `sd/se/ci95=null`；零方差 → `r=null`；缺列不伪造 |
 
 ## 生态贡献（10）
 
 | 评分点 | 分值 | 证据位置 |
 |---|---|---|
 | 文档完整性 | 3 | `SKILL.md`（用途/适用/调用/输入输出/异常/自查）；`SUBMISSION.md`（好任务/好作品/好效果）；`docs/OUTPUT_SCHEMA.md`（输出字段字典）；`docs/MAINTENANCE.md`（版本/变更/依赖最低版本/字体清单/维护方式）；`docs/RUBRIC.md`（本文件）；`examples/min_example/` |
-| 资源可复用性 | 4 | `scripts/`（8 个：4 条主线 + 2 测试 + 2 对照）；`rules/*.json`（4 个声明式规则，可单独复用）；`examples/min_example/`（含 `expected_output/` 示意）与 `examples/coverage/`（3 个覆盖用例）；`docs/`；脚本不依赖作者个人文件，路径由参数传入 |
+| 资源可复用性 | 4 | `scripts/`（9 个：4 条主线 + 3 测试 + 2 对照）；`rules/*.json`（4 个声明式规则，可单独复用）；`examples/min_example/`（含 `expected_output/` 示意）与 `examples/coverage/`（3 个覆盖用例）；`docs/`；脚本不依赖作者个人文件，路径由参数传入 |
 | 分享推广价值 | 3 | GitHub 公开仓库 https://github.com/8731030lu/sci-figure-publisher （README、LICENSE、SUBMISSION.md、docs）；`docs/LOCAL_COMPARISON.md` 可直接复用的对照方法；规则表可作为其他绘图方案的选型依据 |
 
 ## GitHub 公开作品链接（+5）

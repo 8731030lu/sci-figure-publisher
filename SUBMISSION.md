@@ -1,4 +1,4 @@
-# SUBMISSION: sci-figure-publisher — 科研数据可视化发表级流水线 Skill（v3.0.0）
+# SUBMISSION: sci-figure-publisher — 科研数据可视化发表级流水线 Skill（v4.0.0）
 
 ## 好任务
 
@@ -24,7 +24,7 @@
 - **输出**: 每图 PDF(字体嵌入)+600dpi PNG+可编辑 SVG+绘图 TSV/CSV+spec/analysis/lineage; `result.json` 保留 case_id 并逐键回填 output_contract; 同一次 `run` 自动产出 `figure_checks.json`/`audit.json` 并把 `qa` 汇总写入 `result.json.evidence_map.qa`。
 - **适用条件**: 科研数据的比较/相关/相关热图/趋势/分布/构成/计数任务; 期刊单栏(89mm)/双栏(183mm)导出。不用于实验设计、统计方法创新、图像后期美化。
 - **关键方法**: 图型路由规则表(chart_routing.json, 含拒绝理由)、编码与可读性防御(encoding_rules.json: 基线从 0、刻度覆盖、对数轴条件、类别不截断、密度自适应点径)、发表规格(venue_specs.json)、Okabe-Ito 色板 + CIE L*/Machado 色觉模拟审计; 统计检验(Levene→ANOVA+Tukey / Kruskal+Dunn-Bonferroni, 仅渲染请求的显著性)。
-- **异常处理**: 缺失/哨兵逐行记录排除、重复默认保留报告、n=1 组 SD/SE/CI=null、零方差/常量相关拟合=null、类别过多不截断、未知导出格式记 format_gaps、CJK 无字体记 font_gap、单图失败不影响其余图、路由冲突(purpose 与数据形状矛盾)按实际形状降级并记 status.unmet、run 致命异常也写最小 result.json(case_id + 契约键 + error)——任何缺口都写进 status.unmet, 不静默、不伪造。
+- **异常处理**: 缺失/哨兵逐行记录排除、重复默认保留报告、n=1 组 SD/SE/CI=null、零方差/常量相关拟合=null、类别过多不截断、未知导出格式记 format_gaps、CJK 无字体记 font_gap、单图失败不影响其余图、路由冲突(purpose 与数据形状矛盾)按实际形状降级并记 status.unmet、请求列不存在→该图 error + status.unmet、figure_requests 为空→status.unmet、run 致命异常也写最小 result.json(case_id + 契约键 + error)——任何缺口都写进 status.unmet, 不静默、不伪造。
 - **文档**: `docs/OUTPUT_SCHEMA.md`(输出字段字典)、`docs/MAINTENANCE.md`(版本/依赖/字体/维护)、`docs/RUBRIC.md`(16 项评分表→证据位置)、`docs/LOCAL_COMPARISON.md`(本地代理对照)。
 
 ## 好效果
@@ -35,6 +35,7 @@
 - 第二次全链运行 38/38(iris)、22/22(最小示例)文件哈希一致(仅规范化 generated_at/时间戳/随机元素 ID/绝对路径);
 - **本地代理对照**(`scripts/compare_with_naive.py` 在 `examples/min_example` 上自动生成, 见 `docs/LOCAL_COMPARISON.md`; 是本地可复跑代理, **不是平台白板**): 同一输入下, 最简默认 matplotlib 写法(每请求 1 张 100dpi PNG、原始列名、无图注/无统计/无 QA) vs 本 Skill: 文件数 2 vs 22; PNG ≥300dpi ✘ vs ✔; 矢量导出 0 vs 4; 绘图数据表 0 vs 4; spec/analysis/lineage JSON 0 vs 6; 独立图注 0 vs 2; 统计量记录 0 vs 2; 行级血缘 0 vs 2; 面板编号 0 vs 2; 独立数值复核 0 vs ✔(28 项检查 0 失败); 渲染/色板审计 0 vs ✔; 复现哈希对照 0 vs 22/22。
 - **渲染器/异常覆盖用例**(`examples/coverage/`, 合成): `case_trend`(datetime x → line_with_points, 1/1)、`case_composition`(stacked_bar, 1/1)、`case_route_conflict`(purpose 与形状矛盾两图 → 按实际形状降级为 comparison_auto / scatter_with_fit 并交付, route_ok=false 且冲突入 status.unmet, 2/2), 全部 verify/audit PASS, 复现哈希 14/14、14/14、22/22; 另验证致命异常兜底(数据文件缺失 / 空输入目录 → 仍写出含 case_id + 契约键 + error 的最小 result.json)。
+- **形状×purpose 矩阵**(`scripts/test_shape_matrix.py`, 合成): 7 个 purpose × 6 种数据形状 = **42 组合全部 delivered**、无 error、overall complete、verify/audit 全 PASS(含此前失败的 cat×cat 与 distribution 误路由); 缺列请求→该图 status=error 且 status.unmet 记录「请求列不存在」; figure_requests 为空→status.unmet 记录「figure_requests 为空」。
 - 相对基础 Agent 的七维度防御对照(图表选择/坐标轴/编码可读性/标注图注/导出规格/复现证据/异常降级)以确定性行为与证据位置写入 result.json 的 baseline_comparison, 不虚构基线数字。
 
-自测覆盖: 3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)、3 个合成案例与 3 个覆盖用例(trend/composition/路由冲突); 自测案例为本地验证材料, 与平台正式案例无关, 不随 Skill 提交。
+自测覆盖: 3 个 UCI 数据集(Concrete 1030 / Iris 150 / Wine 178, CSV 与 SQLite 装载)、3 个合成案例、3 个覆盖用例(trend/composition/路由冲突)与 42 组形状×purpose 矩阵; 自测案例为本地验证材料, 与平台正式案例无关, 不随 Skill 提交。

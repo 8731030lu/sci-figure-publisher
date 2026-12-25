@@ -4,6 +4,7 @@
 
 | 版本 | 变更 |
 |---|---|
+| **4.0.0** | ① 形状×purpose 矩阵补齐：`_shape_fallback_chart` 对分类×分类等错位形状统一降级 `sorted_horizontal_bar`（`render_count` 在 x 连续、y 非连续时改对 y 计数）；② `distribution.when` 改为 `x 连续` 或 `x 缺失且 y 连续`（修 x 分类/日期 + y 连续时 float() 报错）；③ 请求列不存在（x/y/group/variables）→ 该图 `status=error` + `status.unmet`；④ `figure_requests` 为空 → `status.unmet` 记「无图请求」；⑤ 新增 `scripts/test_shape_matrix.py`（42 组合+缺列+空请求），`test_pipeline.py` 末尾自动运行 |
 | **3.0.0** | ① 修复路由冲突时 `fallback_*` 无渲染器：purpose 与数据形状矛盾时按实际形状降级（如 trend×分类 x → `comparison_auto`、comparison×连续 x → `scatter_with_fit`），`route_ok=false` 保留、冲突写入 `route_notes` 与 `status.unmet`；② 致命异常兜底：`main()` 捕获异常并写最小 `result.json`（case_id + 契约键 + `error` + status.unmet），退出码 0；③ 数据装载失败信息可读化（不再 `TypeError`）；④ 新增 `examples/coverage/`（`case_trend` / `case_composition` / `case_route_conflict`），并入 `test_pipeline.py` 默认回归并断言降级行为 |
 | **2.0.0** | ① `run` 一次调用自动执行数值复核 + 渲染/色板审计，产出 `figure_checks.json`/`audit.json` 并把 `qa` 汇总写入 `result.json`；② 渲染请求中的面板编号 `panel` 并记入 `figure_N_spec.json` / `result.json`；③ 新增长容错 `normalize_case`（purpose/error_bar/format/variables 别名与大小写、output_contract list→dict、venue 字符串、data_dictionary list→dict）与列名重解析 `remap_request_columns`（空白/大小写差异对齐真实列名，不改写带尾随空格的合法列名），改写记入 `run_plan.schema_normalization_notes`；④ 新增 `docs/`（OUTPUT_SCHEMA / MAINTENANCE / RUBRIC / LOCAL_COMPARISON）；⑤ 新增 `scripts/baseline_naive.py` + `scripts/compare_with_naive.py` 本地代理对照；⑥ 新增 `examples/min_example/expected_output/` 示意输出；⑦ 新增 `scripts/test_schema_aliases.py`；⑧ SKILL.md 增「快速路径」 |
 | 1.0.0 | 首个版本：流水线（清洗/统计/路由/绘图/三格式导出/独立复核/审计/复现哈希）+ 4 规则表 + 合成最小示例 |
@@ -42,6 +43,7 @@
 | `scripts/baseline_naive.py` / `compare_with_naive.py` | 本地代理对照（最简默认写法 vs 本 Skill） |
 | `scripts/test_pipeline.py` | 端到端回归（含两次全链运行哈希对照） |
 | `scripts/test_schema_aliases.py` | schema 别名/类型归一单测 |
+| `scripts/test_shape_matrix.py` | 形状×purpose 矩阵(42 组合) + 缺列 + 空请求回归 |
 | `rules/*.json` | 图型路由 / 编码规则 / 期刊规格 / 色板（声明式） |
 | `docs/*.md` | 字段字典 / 维护信息 / 评分表映射 / 本地对照 |
 | `examples/min_example/` | 合成最小示例（input + expected_output 示意） |
@@ -51,7 +53,8 @@
 
 ```bash
 python3 -B scripts/test_schema_aliases.py          # schema 归一单测
-python3 -B scripts/test_pipeline.py                # min_example + examples/coverage 全链回归 + 复现哈希
+python3 -B scripts/test_shape_matrix.py            # 形状×purpose 矩阵(42) + 缺列 + 空请求
+python3 -B scripts/test_pipeline.py                # min_example + examples/coverage 全链回归 + 复现哈希 + 形状矩阵
 python3 -B scripts/compare_with_naive.py --input examples/min_example/input \
    --work /tmp/cmp-work --out /tmp/cmp-out         # 本地代理对照(自动生成 comparison.md)
 ```

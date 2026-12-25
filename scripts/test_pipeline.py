@@ -9,6 +9,7 @@ sci-figure-publisher / test_pipeline.py
 
 v3: 默认用例 = examples/min_example/input + examples/coverage/*(trend/composition/路由冲突降级),
     并断言路由冲突图必须 delivered 且冲突进入 status.unmet。
+v4: 末尾自动运行 test_shape_matrix.py (7 purpose × 6 shape = 42 组合 + 缺列 + 空请求)。
 
 用法:
   python3 -B scripts/test_pipeline.py [--cases DIR1 [DIR2 ...]]
@@ -124,6 +125,14 @@ def main():
             test_case(os.path.abspath(case), tempfile.mkdtemp(dir=tmp))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # v4: 形状×purpose 矩阵 + 缺列 + 空请求
+    p = subprocess.run([sys.executable, "-B", os.path.join(HERE, "test_shape_matrix.py")],
+                       capture_output=True, text=True)
+    lines = [l for l in (p.stdout or "").strip().splitlines() if l.strip()]
+    print(lines[-1] if lines else (p.stderr or "")[-300:])
+    if p.returncode != 0:
+        print((p.stdout or "")[-1500:])
+        raise SystemExit(1)
     print("ALL PASS")
 
 

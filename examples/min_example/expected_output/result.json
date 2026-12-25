@@ -3,9 +3,9 @@
  "case_id": "EXAMPLE-SCIVIZ-001-NOT-A-TEST-CASE",
  "skill": {
   "name": "sci-figure-publisher",
-  "version": "3.0.0"
+  "version": "4.0.0"
  },
- "generated_at": "2026-12-21T11:10:23+08:00",
+ "generated_at": "2026-12-25T13:41:00+08:00",
  "figures": {
   "n_requested": 2,
   "n_delivered": 2,
@@ -40,7 +40,7 @@
      "pdf": {
       "path": "<OUT>\\figure_F1.pdf",
       "bytes": 13732,
-      "sha256": "b1c46435106a08c68c2a1706e2f4ba0b8b1cb8c8237c81e06f466d001318c027",
+      "sha256": "0690b3a79bbe01838d89b5c817b42587252385b3c4e17d63e5c83ee54f86d469",
       "dpi": null
      },
      "png": {
@@ -52,7 +52,7 @@
      "svg": {
       "path": "<OUT>\\figure_F1.svg",
       "bytes": 14333,
-      "sha256": "0943c4aa9b0448866e7b07e7bfe1ad1b6b0565565fed01ab8e6b223f68247570",
+      "sha256": "936a084183c369c6a3beb08ec3a39eb5f06038ba60f291e442165bb7fea68c06",
       "dpi": null
      },
      "tsv": "<OUT>\\figure_F1.tsv",
@@ -123,7 +123,7 @@
      "base_font_pt": 8.01
     },
     "caption": {
-     "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v3.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+     "standalone_text": "图 F1. 三个站点的产量比较(mean ± SD)；各组合计: A: n=8, mean=43.69; B: n=7, mean=48.38; C: n=8, mean=44.87；误差线表示 mean ± SD(标准差) (每组合计, n 见图内标注)；n=23；图由 sci-figure-publisher v4.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
     }
    },
    {
@@ -157,7 +157,7 @@
      "pdf": {
       "path": "<OUT>\\figure_F2.pdf",
       "bytes": 16517,
-      "sha256": "18824a028622f0828bd888cc32bfa5d874b0b713c196e74d6e86124e1936169b",
+      "sha256": "d1da05e769a13b4d8508a841cadcc27e2d88737e6ea35ada75efa0298d0f7fb1",
       "dpi": null
      },
      "png": {
@@ -169,7 +169,7 @@
      "svg": {
       "path": "<OUT>\\figure_F2.svg",
       "bytes": 13685,
-      "sha256": "40962b84f46adde54cca7072ece897c671aea12b4cad401196c2d7a3dca58818",
+      "sha256": "013cdbbf56554628f50b0ad5545dc0052dcbea99666704c7ae5765f446b58bec",
       "dpi": null
      },
      "tsv": "<OUT>\\figure_F2.tsv",
@@ -220,7 +220,7 @@
      "base_font_pt": 8.01
     },
     "caption": {
-     "standalone_text": "图 F2. 产量与平均温度的关系(按站点分色)；Pearson r=0.778 (p=1.23e-05, n=23); Spearman rho=0.788；n=23；图由 sci-figure-publisher v3.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
+     "standalone_text": "图 F2. 产量与平均温度的关系(按站点分色)；Pearson r=0.778 (p=1.23e-05, n=23); Spearman rho=0.788；n=23；图由 sci-figure-publisher v4.0.0 (scripts/pipeline.py) 确定性生成; 数值与源数据一致性经 verify_figures.py 独立复核。。"
     }
    }
   ]

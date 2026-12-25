@@ -140,6 +140,8 @@ python3 -m pip install --user pandas scipy
 | 数据文件路径失效 | 多基目录回退;仍失败报告全部尝试路径 |
 | purpose 与数据形状矛盾(路由冲突) | `route_ok=false`;按实际形状降级到可执行图型(如 trend×分类 x → comparison_auto、comparison×连续 x → scatter_with_fit),冲突写入 `route_notes` 与 `status.unmet`;不报「无渲染器」 |
 | run 起始/中段致命异常 | 仍写最小 `result.json`(case_id + 契约键 + `error` + `status.unmet`),不伪造图件/统计 |
+| 图请求引用不存在的列 | 该图 `status=error` + 明确 `error`(缺哪些列、可用列),写入 `status.unmet`;其余图继续 |
+| `figure_requests` 为空 | 不出图;`status.unmet` 记「figure_requests 为空」并提示可运行 `suggest_workorder.py` |
 | 单图渲染失败 | 其他图继续;该图 status=error + 真实原因 |
 | 任一出图或 QA 失败 | 整体状态 partial,不写 complete |
 
@@ -162,6 +164,7 @@ python3 -B /skills/weekly-skill/scripts/pipeline.py run \
 ```
 
 覆盖用例(合成, 非正式): `examples/coverage/` —— `case_trend`(datetime 趋势)、`case_composition`(堆叠构成)、`case_route_conflict`(路由冲突按实际形状降级); `scripts/test_pipeline.py` 默认一并回归。
+形状矩阵回归: `scripts/test_shape_matrix.py`(7 purpose × 6 shape = 42 组合 + 缺列 + 空请求; `test_pipeline.py` 末尾自动运行)。
 
 ## 文档
 

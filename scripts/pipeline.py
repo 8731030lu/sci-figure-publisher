@@ -20,6 +20,10 @@ v2.0.0: run 一次调用自动完成 数值复核 + 渲染/色板审计(figure_c
 v3.0.0: 修复 fallback_* 无渲染器(路由冲突时按实际数据形状降级, 并把冲突写入 status.unmet);
         致命异常也写最小 result.json(case_id + 契约键 + 失败原因, 不伪造图件/统计)。
 
+v4.0.0: 形状×purpose 矩阵补齐: 分类×分类等错位形状统一降级到 sorted_horizontal_bar;
+        distribution 只在 x 连续(或无 x 且 y 连续)时走直方图; 请求列不存在 → 该图 error + status.unmet;
+        figure_requests 为空 → status.unmet 记「无图请求」。
+
 依赖: numpy, matplotlib (必需); pandas (推荐, 表格装载); scipy (推荐, p 值与事后检验)。
 缺 pandas 时以内置 csv/sqlite3 装载; 缺 scipy 时相关 p 值与事后检验记为 dependency_gap,
 统计量本身仍由 numpy 独立计算。任何缺失都在 dependencies.json 与 result.json 中如实记录。
@@ -70,7 +74,7 @@ except Exception:
     HAVE_SCIPY = False
 
 SKILL_NAME = "sci-figure-publisher"
-SKILL_VERSION = "3.0.0"
+SKILL_VERSION = "4.0.0"
 RNG = None  # 惰性初始化, 保证确定性
 
 DEPENDENCY_GAPS = []
@@ -847,7 +851,7 @@ def route_figure(req, dictionary, clean_data):
             "reject": ["bar(时间序列画并列柱丢失次序线索)"],
         },
         "distribution": {
-            "when": (x_type == "continuous" or y_type == "continuous"),
+            "when": (x_type == "continuous" or (x_type is None and y_type == "continuous")),
             "chart": "histogram_with_density",
             "rationale": "连续分布用直方图+KDE",
             "reject": ["pie(分布不做角度编码)"],
@@ -894,16 +898,35 @@ def route_figure(req, dictionary, clean_data):
 
 
 def _shape_fallback_chart(x_type, y_type, req):
-    """purpose 的图型与数据形状不一致时, 依实际形状选一个可执行图型(原 purpose 与拒绝理由保留在 notes)。"""
+    """purpose 的图型与数据形状不一致时, 依实际形状选一个可执行图型(原 purpose 与拒绝理由保留在 notes)。
+
+    规则(以 x 为自变量 / y 为因变量):
+      continuous×continuous → scatter_with_fit
+      datetime|ordinal|ordered × continuous → line_with_points
+      categorical × continuous → comparison_auto
+      单 continuous → histogram_with_density
+      其余含分类/时间列的错位形状 → sorted_horizontal_bar (对分类/时间列计数; 列选择见 render_count)
+      全空 → None (由调用方回落到 purpose 的基础图型)
+    """
     if x_type == "continuous" and y_type == "continuous":
         return "scatter_with_fit"
     if x_type in ("datetime", "ordinal", "ordered") and y_type == "continuous":
         return "line_with_points"
     if x_type == "categorical" and y_type == "continuous":
         return "comparison_auto"
-    if x_type == "continuous" and y_type is None:
-        return "histogram_with_density"
-    if x_type == "categorical" and y_type is None:
+    if y_type is None:
+        if x_type == "continuous":
+            return "histogram_with_density"
+        if x_type in ("categorical", "datetime", "ordinal", "ordered"):
+            return "sorted_horizontal_bar"
+    if x_type is None:
+        if y_type == "continuous":
+            return "histogram_with_density"
+        if y_type in ("categorical", "datetime", "ordinal", "ordered"):
+            return "sorted_horizontal_bar"
+    if x_type in ("categorical", "datetime", "ordinal", "ordered"):
+        return "sorted_horizontal_bar"
+    if y_type in ("categorical", "datetime", "ordinal", "ordered"):
         return "sorted_horizontal_bar"
     return None
 
@@ -1285,7 +1308,14 @@ def render_distribution(fig, ax, req, dictionary, clean_data, routed, venue, bas
 
 
 def render_count(fig, ax, req, dictionary, clean_data, routed, venue, base_font):
-    key = req.get("x") or req.get("y")
+    x_key, y_key = req.get("x"), req.get("y")
+    key = x_key or y_key
+    if x_key and y_key:
+        # 降级计数时: 若 x 连续而 y 非连续, 对 y(分类/时间)计数更有意义
+        xt = classify_column([r.get(x_key) for r in clean_data], (dictionary.get(x_key) or {}).get("type"))
+        yt = classify_column([r.get(y_key) for r in clean_data], (dictionary.get(y_key) or {}).get("type"))
+        if xt == "continuous" and yt != "continuous":
+            key = y_key
     from collections import Counter
     cnt = Counter(str(r.get(key)) for r in clean_data if r.get(key) is not None)
     items = sorted(cnt.items(), key=lambda kv: kv[1])
@@ -1495,6 +1525,8 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
     venue_req = case.get("venue") or {}
     constraints = case.get("constraints") or {}
     figure_requests = case.get("figure_requests") or []
+    if not figure_requests:
+        DEPENDENCY_GAPS.append("figure_requests 为空: 未渲染任何图; 可运行 scripts/suggest_workorder.py 生成建议图单(假设逐条记录)")
     contract = case.get("output_contract") or {}
     dataset = case.get("dataset") or {}
 
@@ -1582,6 +1614,24 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
                  "venue": venue, "files": {}, "layout_adjustment": None, "format_gaps": [],
                  "notes": [], "lineage": {}}
         try:
+            missing_cols = []
+            for _k in ("x", "y", "group"):
+                _v = req.get(_k)
+                if isinstance(_v, str) and _v.strip() and _v not in cols:
+                    missing_cols.append(_v)
+            _vs = req.get("variables")
+            if isinstance(_vs, list):
+                missing_cols += [_v for _v in _vs if isinstance(_v, str) and _v.strip() and _v not in cols]
+            elif isinstance(_vs, str) and _vs.strip() and _vs not in cols:
+                missing_cols.append(_vs)
+            if missing_cols:
+                _msg = "请求列不存在: %s; 可用列: %s" % (
+                    ", ".join(dict.fromkeys(missing_cols)), ", ".join(str(c) for c in cols))
+                entry["status"] = "error"
+                entry["error"] = _msg
+                DEPENDENCY_GAPS.append("图 %s: %s" % (fid, _msg))
+                figures_out.append(entry)
+                continue
             routed = route_figure(req, dictionary, clean_data)
             if str(routed.get("routed_chart", "")).startswith("fallback_"):
                 orig_chart = str(routed["routed_chart"])
