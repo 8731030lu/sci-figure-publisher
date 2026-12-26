@@ -24,7 +24,7 @@
 | 字段 | 类型 | 含义 |
 |---|---|---|
 | `case_id` | str | 与输入 `case.json.case_id` 一致 |
-| `skill` | `{name, version}` | 技能名与版本（当前 4.0.0） |
+| `skill` | `{name, version}` | 技能名与版本（当前 5.0.0） |
 | `generated_at` | ISO datetime | 生成本次结果的本地时间（复现对照时忽略） |
 | `<output_contract 的每个键>` | any | **逐键存在且有真实内容**：`figures` / `data_to_visual_map` / `evidence_map` / `状态说明` 有预置回填；未知键给 `{contract_description, note}` 并记入 `status.unmet` |
 | `status` | `{overall, completed, unmet, notes}` | `overall ∈ {complete, partial, error}`；`complete` 仅当全部请求图均 delivered 且无 unmet；`error` 仅当 run 致命失败（见 `error`） |
@@ -60,10 +60,10 @@ figures = { n_requested: int, n_delivered: int, figures: [figure_entry, ...] }
 | `files` | `{pdf, png, svg: {path, bytes, sha256, dpi}, tsv, csv}` |
 | `format_gaps` | 不支持的导出格式（如 `emf`）与原因 |
 | `layout_adjustment` | 版面调整记录（如热图增高画布） |
-| `notes` | 渲染备注 |
+| `notes` | 渲染备注（含缺列提示「请求列不存在: …」等） |
 | `lineage` | `{n_rows_used, n_rows_excluded, excluded, duplicates_reported, plotted_file}` |
 | `panel` | 请求给出 panel 时，实际渲染的面板编号 |
-| `error` | 仅 status=error 时出现（单图渲染异常、请求列不存在等；写明原因） |
+| `error` | 仅 status=error 时出现（单图渲染异常等；写明原因）。请求列不存在不判 error：写入 `notes` + `status.unmet` 后照常降级渲染 |
 
 ### 2.2 `analysis.stats` 主要键（随图型）
 

@@ -4,13 +4,14 @@
 sci-figure-publisher / test_shape_matrix.py
 ===========================================
 v4: purpose × 数据形状 矩阵回归 + 缺列 + 空 figure_requests 边界。
+v5: 缺列检测软化(记 notes + status.unmet, 不硬 error, 照常降级渲染); 新增字典键→列名别名用例。
 
 - 42 个图请求 = 7 个 purpose × 6 种形状(同一张 24 行合成表):
   cat+cont / cont+cont / date+cont / cont_only / cat_only / cat+cat
   断言: 全部 delivered、无 error、status.overall=complete、auto-QA(verify/audit) 通过。
-- 缺列请求(figure 引用不存在的列): 该图 status=error 且 error 含「请求列不存在」;
-  overall=partial; status.unmet 含同信息。
+- 缺列请求(figure 引用不存在的列): 该图 delivered(降级渲染) 且 notes/status.unmet 含「请求列不存在」。
 - 空 figure_requests: status.unmet 含「figure_requests 为空」。
+- 字典键→列名别名: 请求写字典键(条目声明 column) → 解析到真实列, notes 含「字典键」, 图 delivered。
 
 退出码非零表示失败。数据为合成, 仅用于回归, 不是正式案例。
 """
@@ -110,17 +111,15 @@ def main():
         if not ok:
             failures.append("matrix")
 
-        # ---- 2) 缺列请求 ----
+        # ---- 2) 缺列请求 (v5: 软化 — 不硬 error; 记 unmet + notes, 照常降级渲染) ----
         r2 = run_case(tmp, "missing", build_case(
             "MISSING-COLUMN", [{"figure_id": "F1", "purpose": "comparison", "x": "grp", "y": "nope"}]))
         f = r2["figures"]["figures"][0]
-        ok2 = (f["status"] == "error" and "请求列不存在" in (f.get("error") or "")
-               and r2["status"]["overall"] == "partial"
-               and any("请求列不存在" in str(u) for u in (r2["status"].get("unmet") or [])))
-        print("missing-column: status=%s overall=%s unmet_has=%s => %s" % (
-            f["status"], r2["status"]["overall"],
-            any("请求列不存在" in str(u) for u in (r2["status"].get("unmet") or [])),
-            "PASS" if ok2 else "FAIL"))
+        unmet_has2 = any("请求列不存在" in str(u) for u in (r2["status"].get("unmet") or []))
+        notes_has2 = any("请求列不存在" in str(n) for n in (f.get("notes") or []))
+        ok2 = (f["status"] == "delivered" and unmet_has2 and notes_has2)
+        print("missing-column(soft): status=%s overall=%s unmet_has=%s notes_has=%s => %s" % (
+            f["status"], r2["status"]["overall"], unmet_has2, notes_has2, "PASS" if ok2 else "FAIL"))
         if not ok2:
             failures.append("missing-column")
 
@@ -131,6 +130,21 @@ def main():
             r3["figures"]["n_delivered"], r3["figures"]["n_requested"], ok3, "PASS" if ok3 else "FAIL"))
         if not ok3:
             failures.append("empty-requests")
+
+        # ---- 4) 字典键 -> 列名 别名 (v5) ----
+        c4 = build_case("DICT-ALIAS", [{"figure_id": "F1", "purpose": "comparison", "x": "site", "y": "yield"}])
+        c4["data_dictionary"] = {"site": {"type": "categorical", "column": "grp"},
+                                 "yield": {"type": "continuous", "column": "val"}}
+        r4 = run_case(tmp, "alias", c4)
+        f4 = r4["figures"]["figures"][0]
+        with open(os.path.join(tmp, "out-alias", "run_plan.json"), encoding="utf-8") as fh:
+            notes4 = (json.load(fh).get("schema_normalization_notes") or [])
+        ok4 = (f4["status"] == "delivered" and r4["status"]["overall"] == "complete"
+               and any("字典键" in str(x) for x in notes4))
+        print("dict-alias: status=%s overall=%s notes=%d => %s" % (
+            f4["status"], r4["status"]["overall"], len(notes4), "PASS" if ok4 else "FAIL"))
+        if not ok4:
+            failures.append("dict-alias")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

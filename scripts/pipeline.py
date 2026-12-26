@@ -24,6 +24,9 @@ v4.0.0: 形状×purpose 矩阵补齐: 分类×分类等错位形状统一降级�
         distribution 只在 x 连续(或无 x 且 y 连续)时走直方图; 请求列不存在 → 该图 error + status.unmet;
         figure_requests 为空 → status.unmet 记「无图请求」。
 
+v5.0.0: 缺列检测软化(不再硬 error: 记 notes/status.unmet 后照常降级渲染); 新增字典键→列名别名映射
+        (data_dictionary 条目若声明 column/col/name/field/source_column/source 指向真实列)。
+
 依赖: numpy, matplotlib (必需); pandas (推荐, 表格装载); scipy (推荐, p 值与事后检验)。
 缺 pandas 时以内置 csv/sqlite3 装载; 缺 scipy 时相关 p 值与事后检验记为 dependency_gap,
 统计量本身仍由 numpy 独立计算。任何缺失都在 dependencies.json 与 result.json 中如实记录。
@@ -74,7 +77,7 @@ except Exception:
     HAVE_SCIPY = False
 
 SKILL_NAME = "sci-figure-publisher"
-SKILL_VERSION = "4.0.0"
+SKILL_VERSION = "5.0.0"
 RNG = None  # 惰性初始化, 保证确定性
 
 DEPENDENCY_GAPS = []
@@ -317,13 +320,24 @@ def normalize_case(case):
     return case, notes
 
 
-def remap_request_columns(figure_requests, cols):
-    """数据装载后: 请求里的列名若与真实列名仅空白/大小写差异, 解析到真实列名并记录 notes。"""
+def remap_request_columns(figure_requests, cols, dictionary=None):
+    """数据装载后: 请求里的列名若与真实列名仅空白/大小写差异, 解析到真实列名并记录 notes。
+    另: 若 data_dictionary 的键与真实列名不同、且字典条目声明了 column/col/name/field/source 等字段指向真实列, 也按其映射(字典键 → 列)。"""
     notes = []
     colset = set(str(c) for c in cols)
     lookup = {}
     for c in cols:
         lookup.setdefault(str(c).strip().lower(), c)
+    dict_alias = {}
+    if isinstance(dictionary, dict):
+        for dk, dv in dictionary.items():
+            if str(dk) in colset or not isinstance(dv, dict):
+                continue
+            for fk in ("column", "col", "name", "field", "source_column", "source"):
+                cv = dv.get(fk)
+                if isinstance(cv, str) and cv in colset:
+                    dict_alias.setdefault(str(dk).strip().lower(), cv)
+                    break
 
     def resolve(v):
         if not isinstance(v, str) or v in colset:
@@ -331,6 +345,9 @@ def remap_request_columns(figure_requests, cols):
         hit = lookup.get(v.strip().lower())
         if hit is not None and hit != v:
             return hit, "列名 %r -> %r" % (v, hit)
+        hit = dict_alias.get(v.strip().lower())
+        if hit is not None and hit != v:
+            return hit, "字典键 %r -> 列 %r" % (v, hit)
         return v, None
 
     for i, req in enumerate(figure_requests or []):
@@ -1555,7 +1572,7 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
         for r in rows:
             w.writerow({c: ("" if r.get(c) is None else r.get(c)) for c in cols})
 
-    remap_notes = remap_request_columns(figure_requests, cols)
+    remap_notes = remap_request_columns(figure_requests, cols, dictionary)
     norm_notes = list(norm_notes) + remap_notes
 
     col_map, map_notes = build_col_map(cols, dictionary)
@@ -1625,13 +1642,11 @@ def run_pipeline(input_dir, task_file, work_dir, out_dir):
             elif isinstance(_vs, str) and _vs.strip() and _vs not in cols:
                 missing_cols.append(_vs)
             if missing_cols:
-                _msg = "请求列不存在: %s; 可用列: %s" % (
+                # v5: 缺列不硬 error, 记入 notes/unmet 后继续按现有数据降级渲染(避免误杀)
+                _msg = "请求列不存在: %s; 可用列: %s (不判 error, 仍按现有数据尽量降级渲染)" % (
                     ", ".join(dict.fromkeys(missing_cols)), ", ".join(str(c) for c in cols))
-                entry["status"] = "error"
-                entry["error"] = _msg
+                entry["notes"].append(_msg)
                 DEPENDENCY_GAPS.append("图 %s: %s" % (fid, _msg))
-                figures_out.append(entry)
-                continue
             routed = route_figure(req, dictionary, clean_data)
             if str(routed.get("routed_chart", "")).startswith("fallback_"):
                 orig_chart = str(routed["routed_chart"])

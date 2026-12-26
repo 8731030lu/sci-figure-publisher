@@ -10,6 +10,7 @@ sci-figure-publisher / test_pipeline.py
 v3: 默认用例 = examples/min_example/input + examples/coverage/*(trend/composition/路由冲突降级),
     并断言路由冲突图必须 delivered 且冲突进入 status.unmet。
 v4: 末尾自动运行 test_shape_matrix.py (7 purpose × 6 shape = 42 组合 + 缺列 + 空请求)。
+v5: shape matrix 增 缺列软化(notes+unmet, 不硬 error) 与 字典键→列名 别名断言; 默认用例不变。
 
 用法:
   python3 -B scripts/test_pipeline.py [--cases DIR1 [DIR2 ...]]
