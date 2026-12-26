@@ -109,6 +109,18 @@ examples/coverage/           # 合成覆盖用例(case_trend / case_composition 
 本地代理对照(`docs/LOCAL_COMPARISON.md`): 同一输入下 baseline_naive 2 文件 / 100dpi PNG / 0 图注,
 本 Skill 22 文件 / 600dpi / 2 图注 / 2 panel / 数值复核 ✔ / 审计 ✔ / 复现 22/22。
 
+## 版本历史
+
+| 版本 | commit | 说明 |
+|---|---|---|
+| [v5.0.0](https://github.com/8731030lu/sci-figure-publisher/tree/v5.0.0) | `06346cc` | 缺列软化、字典键→列名别名、SKILL.md 压缩、VALUE_BOUNDARY / CHANGELOG / demo |
+| [v4.0.0](https://github.com/8731030lu/sci-figure-publisher/tree/v4.0.0) | `8470ca6` | 形状×purpose 矩阵补齐、distribution 路由修正、test_shape_matrix |
+| [v3.0.0](https://github.com/8731030lu/sci-figure-publisher/tree/v3.0.0) | `0c680d0` | 路由冲突按形状降级、致命异常兜底、coverage 用例 |
+| [v2.0.0](https://github.com/8731030lu/sci-figure-publisher/tree/v2.0.0) | `bd3203c` | 自动 QA、panel、schema 容错、docs、本地对照 |
+| [v1.0.0](https://github.com/8731030lu/sci-figure-publisher/tree/v1.0.0) | `8b1b047` | 首个版本 |
+
+各版变更详情见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 依赖与适用边界
 
 依赖: Python ≥3.8, numpy ≥1.22, matplotlib ≥3.5 (必需); pandas ≥1.4, scipy ≥1.8 (推荐, 缺失时如实降级并记录)。
